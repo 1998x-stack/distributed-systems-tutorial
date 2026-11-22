@@ -5,11 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第4章 一致性模型 | 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>&#x1F310; 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,8 +70,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>一致性模型：从线性一致性到最终一致性的连续谱系</h1>
+    <p class="dek">一致性不是开关，而是一把可以调节的旋钮。本章沿着谱系比较线性、顺序、因果与最终一致性，并用 CRDT 看并发写入如何无冲突合并。</p>
+</header>
 
 <h2>引言：一致性不是一个开关</h2>
 
@@ -90,6 +125,24 @@
         </tr>
     </tbody>
 </table>
+
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-cons-title fig-cons-desc" xmlns="http://www.w3.org/2000/svg">
+    <title id="fig-cons-title">一致性谱系：从线性一致性到最终一致性</title>
+    <desc id="fig-cons-desc">一条由强到弱的一致性坐标轴，依次标出线性、顺序、因果与最终一致性及其代表系统。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="70" y="55" font-size="13.5" fill="#0f6b6c">强一致 / 高延迟</text>
+    <text x="690" y="55" text-anchor="end" font-size="13.5" fill="#b4552f">弱一致 / 低延迟</text>
+    <line x1="70" y1="120" x2="700" y2="120" stroke="#94a3b8" stroke-width="2" marker-end="url(#fig-cons-arrow)"/>
+    <defs><marker id="fig-cons-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
+    <circle cx="130" cy="120" r="9" fill="#147f80"/><text x="130" y="160" text-anchor="middle" font-size="14" fill="#0f172a">线性一致性</text><text x="130" y="182" text-anchor="middle" font-size="12" fill="#53676d">Spanner</text>
+    <circle cx="320" cy="120" r="9" fill="#2f8f8f"/><text x="320" y="160" text-anchor="middle" font-size="14" fill="#0f172a">顺序一致性</text><text x="320" y="182" text-anchor="middle" font-size="12" fill="#53676d">共享内存</text>
+    <circle cx="505" cy="120" r="9" fill="#d06d4d"/><text x="505" y="160" text-anchor="middle" font-size="14" fill="#0f172a">因果一致性</text><text x="505" y="182" text-anchor="middle" font-size="12" fill="#53676d">CRDT</text>
+    <circle cx="660" cy="120" r="9" fill="#7461ba"/><text x="660" y="160" text-anchor="middle" font-size="14" fill="#0f172a">最终一致性</text><text x="660" y="182" text-anchor="middle" font-size="12" fill="#53676d">Cassandra</text>
+    <text x="380" y="230" text-anchor="middle" font-size="13" fill="#53676d">越往右：约束越弱、延迟越低、可用性越高；越往左：实时顺序保证越强。</text>
+  </svg>
+  <figcaption>图 4-1：四种一致性模型在谱系上的相对位置。线性一致性额外要求全局顺序与实时时钟一致（即“顺序一致性 + 实时约束”），因果一致性只约束有因果依赖的操作，最终一致性只保证停止写入后收敛。标注的典型系统仅代表常见默认选择，同一系统通常可通过配置在谱系上滑动。</figcaption>
+</figure>
 
 <div class="highlight">
     <strong>关键区分：</strong>线性一致性和顺序一致性的核心区别在于<strong>实时性</strong>。线性一致性要求一旦操作 A 完成，所有后续操作（在实时时间上）都必须看到 A 的结果。顺序一致性只要求存在一个全局顺序，但不要求这个顺序反映实时时间。换句话说，线性一致性 = 顺序一致性 + 实时约束。
@@ -190,9 +243,34 @@ struct PNCounter {
 // 为每个元素附加唯一的 tag，删除时只删除观察到的 tag
 // 这解决了"先删后加"的传统集合合并问题</code></pre>
 
+<p>G-Counter 的查询值就是所有副本分量之和，而合并是逐分量取最大值，这两步共同保证了收敛：</p>
+<div class="math-equation" role="group" aria-label="G-Counter 的查询与合并定义">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="G-Counter 公式，可横向滚动">
+    <math display="block" aria-label="查询值 Q 等于各副本分量 v_i 从 i 到 N 之和">
+      <mrow>
+        <mi>Q</mi><mo>=</mo>
+        <munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+        <msub><mi>v</mi><mi>i</mi></msub>
+      </mrow>
+    </math>
+  </div>
+</div>
+<p>合并操作 <math class="math-inline" aria-label="v i 等于自身与 other 的较大值"><msub><mi>v</mi><mi>i</mi></msub><mo>=</mo><mi>max</mi><mo>(</mo><msub><mi>v</mi><mi>i</mi></msub><mo>,</mo><msub><mi>u</mi><mi>i</mi></msub><mo>)</mo></math> 是幂等、可交换且可结合的，因此副本无论以哪种顺序交换状态，最终结果都相同。</p>
+
 <div class="highlight">
     <strong>CRDT 的工程价值：</strong>在最终一致性的系统中，最头痛的问题就是冲突解决。常见的"最后写入者获胜（LWW）"策略会丢失数据，而 CRDT 通过数学保证无冲突合并，非常适合协作编辑（如 Google Docs 的 OT 算法变体）、分布式计数器和购物车等场景。实际上，Redis 7.0 引入的 CRDT 功能正是利用了这一思想实现多活架构。
 </div>
+
+<h3>交互：观察最终一致性如何收敛</h3>
+<p>两个副本初始都是 v0。先向 A 写入，再异步同步到 B，对比读取 B 的时机对结果的影响：</p>
+<div class="vc-status" id="ecStatus" aria-live="polite">副本 A = v0，副本 B = v0 · 等待操作</div>
+<div class="control-row" role="group" aria-label="最终一致性演示控件">
+  <button type="button" id="ecWrite">写入副本 A（v1）</button>
+  <button type="button" id="ecSync">异步同步 A → B</button>
+  <button type="button" id="ecReadB">读取副本 B</button>
+  <button type="button" id="ecReset">重置</button>
+</div>
+<p>在同步完成前，读取 B 会得到旧值 v0——这就是“最终”尚未到达的窗口；一旦同步完成，两端收敛到 v1。若要消除这个窗口，就需要把同步改成阻塞式的强一致（代价是更高的写入延迟）。</p>
 
 <h2>实际系统的选择</h2>
 
@@ -247,13 +325,33 @@ struct PNCounter {
 
 <p>从一致性模型的谱系可以看出，没有一种模型适用于所有场景。在下一章中，我们将把视角从"数据如何保持一致"转向"消息如何在节点之间传递"，深入探讨分布式系统的<strong>通信基础</strong>——TCP、UDP 及其背后的网络原理。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Maurice P. Herlihy, Jeannette M. Wing, <em>Linearizability: A Correctness Condition for Concurrent Objects</em>, ACM TOPLAS, 1990，<a href="https://doi.org/10.1145/78969.78972">doi:10.1145/78969.78972</a>。</li>
+  <li>Marc Shapiro et al., <em>Conflict-free Replicated Data Types</em>, SSS 2011，<a href="https://doi.org/10.1007/978-3-642-24550-3_29">doi:10.1007/978-3-642-24550-3_29</a>。</li>
+  <li>Leslie Lamport, <em>Time, Clocks, and the Ordering of Events in a Distributed System</em>, CACM, 1978，<a href="https://doi.org/10.1145/359545.359563">doi:10.1145/359545.359563</a>（因果顺序与向量时钟基础）。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="03.html">&#x2190; 上一章</a>
             <a href="index.html">&#x1F4D6; 返回目录</a>
             <a href="05.html">下一章 &#x2192;</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var a = 'v0', b = 'v0';
+  var el = document.getElementById('ecStatus');
+  function render(msg) {
+    el.textContent = '副本 A = ' + a + '，副本 B = ' + b + ' · ' + (msg || '');
+  }
+  document.getElementById('ecWrite').onclick = function () { a = 'v1'; render('已写入 A（B 仍为旧值 v0，需异步同步收敛）'); };
+  document.getElementById('ecSync').onclick = function () { b = a; render('已异步同步 A → B'); };
+  document.getElementById('ecReadB').onclick = function () { render('读取 B 得到 ' + b + (b === a ? '（已收敛）' : '（尚未收敛，返回旧值）')); };
+  document.getElementById('ecReset').onclick = function () { a = 'v0'; b = 'v0'; render('已重置'); };
+})();
+</script>
 </body>
 </html>
