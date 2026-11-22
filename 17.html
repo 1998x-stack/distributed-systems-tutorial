@@ -5,11 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第17章 Raft共识算法 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,10 +70,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
 
-        <h2>第17章 Raft共识算法</h2>
+<header class="article-header">
+    <h1>Raft 共识算法：可理解性优先的复制状态机</h1>
+    <p class="dek">Raft 用 Leader 选举、日志复制与安全性不变量三块拼图，把共识算法讲到“每个工程师都能读懂”。本章配合状态机图与选举演示逐步拆解。</p>
+</header>
 
         <p>如果你用过 etcd、Consul 或 TiKV，那你已经在和 Raft "共事"了。Raft 已经成为分布式一致性存储的事实标准——从 Kubernetes 到 Ceph，从 MongoDB 到 YugabyteDB，无数系统都在用它驱动复制状态机。</p>
 
@@ -64,6 +97,32 @@
 
         <p>Leader 通过定期发送<strong>心跳（Heartbeat）</strong>（空的 AppendEntries RPC）来维持权威。Follower 如果在一个 Election Timeout 时间内没收到心跳，就认为 Leader 挂了，发起新的选举。</p>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-raft-title fig-raft-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Raft 三种角色与状态转换</title>
+    <desc>Follower 超时转为 Candidate，获得多数票成为 Leader；任何角色发现更高 Term 都退回 Follower。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <rect x="40" y="110" width="180" height="80" rx="14" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <rect x="290" y="110" width="180" height="80" rx="14" fill="#ffecd9" stroke="#d06d4d" stroke-width="2"/>
+    <rect x="540" y="110" width="180" height="80" rx="14" fill="#ebe5ff" stroke="#7461ba" stroke-width="2"/>
+    <text x="130" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#0f6b6c">Follower</text>
+    <text x="380" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#b4552f">Candidate</text>
+    <text x="630" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#5b48a0">Leader</text>
+    <path d="M220 140 H288" stroke="#0f172a" stroke-width="2.5" fill="none" marker-end="url(#raft-ar)"/>
+    <text x="254" y="128" text-anchor="middle" font-size="12.5" fill="#53676d">选举超时</text>
+    <path d="M470 140 H538" stroke="#0f172a" stroke-width="2.5" fill="none" marker-end="url(#raft-ar)"/>
+    <text x="504" y="128" text-anchor="middle" font-size="12.5" fill="#53676d">获多数票</text>
+    <path d="M470 178 Q380 258 222 178" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#raft-ar2)"/>
+    <text x="346" y="272" text-anchor="middle" font-size="12.5" fill="#53676d">发现更高 Term 或选举失败 → 退回 Follower</text>
+    <text x="380" y="70" text-anchor="middle" font-size="13.5" fill="#0f172a">Term 单调递增：每次选举 Term+1，一个 Term 至多一个 Leader</text>
+    <defs>
+      <marker id="raft-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="raft-ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#94a3b8"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 17-1：Raft 节点只在三种角色间转换。实线表示正常选举路径（超时→Candidate→获多数票→Leader），虚线表示异常路径（发现更高 Term 或选举失败则退回 Follower）。随机 Election Timeout 让两个 Candidate 几乎不会同时发起选举，从而减少选票分裂。</figcaption>
+</figure>
+
         <h2>17.2 Leader 选举</h2>
 
         <p>当 Follower 的 Election Timeout 超时时（通常在 150-300ms 之间的随机值），它执行以下步骤：</p>
@@ -78,7 +137,32 @@
             <strong>Split Vote（选票分裂）：</strong>如果两个 Follower 同时超时成为 Candidate，且各自获得了集群一半的选票（比如 3 节点集群中，A 拿到自己的票+B 的票 = 2 票，C 拿到自己的票 = 1 票），那么没有人能获得多数。如果没有随机超时，这种平局会无限重复。Raft 的精妙设计是用<strong>随机 Election Timeout</strong> 解决这个问题——两个 Candidate 的超时时间几乎不可能完全相同，先超时的抢先发起选举，通常能在另一个 Candidate 超时前赢得足够票数。
         </div>
 
+        <p>“多数票”有精确的阈值：N 个节点中需要至少</p>
+<div class="math-equation" role="group" aria-label="Raft 多数派阀值">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="多数派阀值公式，可横向滚动">
+    <math display="block" aria-label="多数票等于 N 除以 2 向下取整再加一">
+      <mrow>
+        <mo>&#x230A;</mo>
+        <mfrac><mi>N</mi><mn>2</mn></mfrac>
+        <mo>&#x230B;</mo>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </math>
+  </div>
+</div>
+<p>票才能当选。3 节点需要 2 票，5 节点需要 3 票——任意两个多数派必有交集，这正是 “一个 Term 至多一个 Leader” 的根本原因。</p>
+
         <p>选举的随机超时机制是一个典型的"用概率保证确定性"的范例。在工程实践中，150-300ms 的随机区间配合 10 节点以下的集群，选举几乎总是在第一次就成功。</p>
+
+<h3>交互：走一遍状态转换</h3>
+<p>点击按钮逐步走一遍选举流程，观察 Term 与状态的变化：</p>
+<div class="vc-status" id="raftStatus" aria-live="polite">当前状态：Follower（Term 1）· 等待 Leader 心跳</div>
+<div class="control-row" role="group" aria-label="Raft 状态机演示">
+  <button type="button" id="raftTimeout">选举超时 → Candidate</button>
+  <button type="button" id="raftWin">获得多数票 → Leader</button>
+  <button type="button" id="raftStep">发现更高 Term → Follower</button>
+</div>
 
         <h2>17.3 日志复制</h2>
 
@@ -89,6 +173,26 @@
             <li>如果两个日志条目有相同的 (index, term)，那么它们存储的是同一条命令。</li>
             <li>如果两个日志条目有相同的 (index, term)，那么它们之前的所有日志条目也完全相同。</li>
         </ul>
+
+        <figure>
+          <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-log-title fig-log-desc" xmlns="http://www.w3.org/2000/svg">
+            <title>日志匹配属性：(index, term) 相同则前缀完全相同</title>
+            <desc>Leader 与 Follower 两条日志按索引对齐，相同索引与任期的单元格内容一致。</desc>
+            <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+            <text x="40" y="60" font-size="14" font-weight="700" fill="#0f172a">Leader 日志</text>
+            <text x="40" y="150" font-size="14" font-weight="700" fill="#0f172a">Follower</text>
+            <text x="40" y="205" font-size="12.5" fill="#53676d">索引及下面的任期号一致时，之前的条目必然相同</text>
+            <g font-size="13" text-anchor="middle" fill="#0f172a">
+              <rect x="170" y="40" width="110" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="225" y="66">idx3 / t2</text>
+              <rect x="290" y="40" width="110" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="345" y="66">idx2 / t1</text>
+              <rect x="410" y="40" width="110" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="465" y="66">idx1 / t1</text>
+              <rect x="170" y="130" width="110" height="40" rx="8" fill="#ebe5ff" stroke="#7461ba"/><text x="225" y="156">idx3 / t2</text>
+              <rect x="290" y="130" width="110" height="40" rx="8" fill="#ebe5ff" stroke="#7461ba"/><text x="345" y="156">idx2 / t1</text>
+              <rect x="410" y="130" width="110" height="40" rx="8" fill="#ebe5ff" stroke="#7461ba"/><text x="465" y="156">idx1 / t1</text>
+            </g>
+          </svg>
+          <figcaption>图 17-2：AppendEntries 携带前一条目的 (index, term)，Follower 比对后要么接受要么拒绝并回退。只要某个 (index, term) 匹配，该位置及之前的所有条目就与 Leader 完全一致——这就是日志匹配属性的含义。</figcaption>
+        </figure>
         <p>Leader 在 AppendEntries RPC 中会包含前一个日志条目的 index 和 term，Follower 检查本地日志是否匹配。如果不匹配，Follower 拒绝该请求，Leader 逐步回退找到双方一致的 index——这个机制叫<strong>一致性检查</strong>。</p>
 
         <p>日志的<strong>Committed（已提交）</strong>意味着该条目已被复制到多数节点，可以在状态机上执行（Applied）。Leader 提交的决策通过下一个 AppendEntries RPC 广播给 Follower——Follower 知道："哦，原来 index 5 已经在多数节点上持久化了，我也可以 apply 了。"</p>
@@ -153,6 +257,19 @@ func (rf *Raft) Run() {
         <h3>选举限制（Election Restriction）</h3>
         <p>一个 Candidate 想要赢得选举，它必须在 RequestVote RPC 中证明自己的日志至少与投票者一样"新"（比较最后一个日志的 term 和 index）。这保证了一个没有最新日志的节点不可能成为 Leader，从而保证了已提交的日志永远不会丢失。</p>
 
+<p>判断“谁更新”的规则是先比 term，再比 index。只有当候选人的 <math class="math-inline" aria-label="term c 与 index c"><mrow><msub><mi>term</mi><mi>c</mi></msub><mo>,</mo><msub><mi>index</mi><mi>c</mi></msub></mrow></math> 按字典序不小于投票者的那一对时，才投赞成票：</p>
+<div class="math-equation" role="group" aria-label="Raft 选举限制的比较规则">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="选举限制公式，可横向滚动">
+    <math display="block" aria-label="候选人的最后日志项按 term 再 index 的字典序不小于投票者的最后日志项">
+      <mrow>
+        <mo>(</mo><msub><mi>term</mi><mi>c</mi></msub><mo>,</mo><msub><mi>index</mi><mi>c</mi></msub><mo>)</mo>
+        <mo>&#x2265;</mo>
+        <mo>(</mo><msub><mi>term</mi><mi>v</mi></msub><mo>,</mo><msub><mi>index</mi><mi>v</mi></msub><mo>)</mo>
+      </mrow>
+    </math>
+  </div>
+</div>
+
         <h3>提交前一个任期的日志的限制</h3>
         <p>Leader 不能直接提交前一个 Term 的日志条目，即使它已经被复制到多数节点。Leader 必须等到自己 Term 内至少有一个新的日志条目被提交，然后通过<strong>committed 间接传递</strong>来确认前一个 Term 的日志也已经被提交。这个设计防止了旧 Leader 的未提交日志在新 Leader 的引导下被错误提交。</p>
 
@@ -176,13 +293,30 @@ func (rf *Raft) Run() {
 
         <p>从 Raft 往前看一步：Raft 假设所有节点都是"诚实"的——它们不会恶意篡改数据或撒谎。但如果某些节点<strong>故意作恶</strong>呢？如果在有"拜占庭错误"的环境下也需要达成共识呢？这就是我们下一章的主题——<strong>Paxos 与 BFT（拜占庭容错）</strong>，一个更宏大也更复杂的故事。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Diego Ongaro, John Ousterhout, <em>In Search of an Understandable Consensus Algorithm (Extended Version)</em>, USENIX ATC 2014，<a href="https://raft.github.io/raft.pdf">raft.github.io/raft.pdf</a>（Raft 原始论文，第 5.4.2 节即提交限制）。</li>
+  <li>Diego Ongaro, <em>Consensus: Bridging Theory and Practice</em>, Stanford 博士论文, 2014（含成员变更与生产经验）。</li>
+  <li>Leslie Lamport, <em>The Part-Time Parliament</em>, ACM TOCS, 1998，<a href="https://doi.org/10.1145/279227.279229">doi:10.1145/279227.279229</a>（Paxos 原始论文）。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="16.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="18.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('raftStatus');
+  var term = 1, state = 'Follower';
+  function render(msg) { el.textContent = '当前状态：' + state + '（Term ' + term + '）· ' + (msg || ''); }
+  document.getElementById('raftTimeout').onclick = function () { term++; state = 'Candidate'; render('已自增 Term 并投票给自己'); };
+  document.getElementById('raftWin').onclick = function () { state = 'Leader'; render('获得多数票，成为 Leader，开始发送心跳'); };
+  document.getElementById('raftStep').onclick = function () { term++; state = 'Follower'; render('发现更高 Term，退回 Follower'); };
+})();
+</script>
 </body>
 </html>
