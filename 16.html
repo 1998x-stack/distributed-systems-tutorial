@@ -5,11 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第16章 分布式事务 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,10 +71,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
 
-        <h2>第16章 分布式事务</h2>
+<header class="article-header">
+    <h1>分布式事务：从 2PC 到 Saga 的取舍地图</h1>
+    <p class="dek">原子性在单机上是免费的，在分布式里却异常昂贵。本章逐层比较 2PC/3PC、TCC、Saga 与 XA，看清每种方案的阻塞风险与适用边界。</p>
+</header>
 
         <p>关掉手机 App 重新打开，为什么刚才"支付成功"的订单变成了"待支付"？为什么扣了钱却显示没扣？在单体应用里，这些事几乎不可能发生——数据库 ACID 事务替你扛了一切。但在分布式系统中，ACID 不再免费，你需要亲手构建分布式事务。</p>
 
@@ -76,9 +110,68 @@
     |&lt;--- Ack -------------------------------| |
 </code></pre>
 
+<figure>
+  <svg viewBox="0 0 760 380" role="img" aria-labelledby="fig-2pc-title fig-2pc-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>两阶段提交（2PC）时序</title>
+    <desc>协调者先向两个参与者发 Prepare，收到 Yes 后广播 Commit；任一 No 或超时就 Abort。</desc>
+    <rect width="760" height="380" rx="16" fill="#f7fbf9"/>
+    <line x1="140" y1="55" x2="140" y2="350" stroke="#0f172a" stroke-width="2"/>
+    <line x1="400" y1="55" x2="400" y2="350" stroke="#147f80" stroke-width="2"/>
+    <line x1="640" y1="55" x2="640" y2="350" stroke="#7461ba" stroke-width="2"/>
+    <text x="140" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">协调者</text>
+    <text x="400" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">参与者 A</text>
+    <text x="640" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#5b48a0">参与者 B</text>
+    <text x="24" y="100" font-size="13" fill="#b4552f">阶段 1</text>
+    <text x="24" y="118" font-size="13" fill="#b4552f">Prepare</text>
+    <path d="M148 95 H392" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <path d="M148 125 H632" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <path d="M392 165 H156" stroke="#147f80" stroke-width="2" fill="none" marker-end="url(#a3)"/>
+    <path d="M632 195 H156" stroke="#7461ba" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+    <text x="270" y="88" text-anchor="middle" font-size="12.5" fill="#0f172a">Prepare</text>
+    <text x="390" y="120" text-anchor="middle" font-size="12.5" fill="#0f172a">Prepare</text>
+    <text x="270" y="160" text-anchor="middle" font-size="12.5" fill="#0f6b6c">Yes（已记录 prepare 日志）</text>
+    <text x="390" y="190" text-anchor="middle" font-size="12.5" fill="#5b48a0">Yes</text>
+    <text x="24" y="252" font-size="13" fill="#b4552f">阶段 2</text>
+    <text x="24" y="270" font-size="13" fill="#b4552f">Commit</text>
+    <path d="M148 245 H392" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <path d="M148 275 H632" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <text x="270" y="240" text-anchor="middle" font-size="12.5" fill="#0f172a">Commit / Abort</text>
+    <text x="390" y="270" text-anchor="middle" font-size="12.5" fill="#0f172a">Commit / Abort</text>
+    <text x="380" y="330" text-anchor="middle" font-size="13" fill="#53676d">全部 Yes 才 Commit；任一 No 或超时就 Abort</text>
+    <defs>
+      <marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+      <marker id="a4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#7461ba"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 16-1：2PC 的两阶段时序。第一阶段收集所有参与者的投票（Yes/No），第二阶段广播最终决定。关键风险在于第二阶段发生前协调者崩溃：已投 Yes 的参与者持有资源锁却无法决定 Commit 还是 Abort，只能阻塞等待。</figcaption>
+</figure>
+
+<p>用一阶逻辑概括，2PC 的提交条件是“所有参与者都投了赞成票”：</p>
+<div class="math-equation" role="group" aria-label="2PC 提交条件">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="2PC 提交条件公式，可横向滚动">
+    <math display="block" aria-label="当且仅当对所有参与者 i，投票结果都为 Yes 时才提交">
+      <mrow>
+        <mtext>commit</mtext><mo>&#x27FA;</mo>
+        <mo>&#x2200;</mo><mi>i</mi><mo>&#x2208;</mo><mi>P</mi><mo>:</mo>
+        <msub><mi>vote</mi><mi>i</mi></msub><mo>=</mo><mtext>Yes</mtext>
+      </mrow>
+    </math>
+  </div>
+</div>
+
         <div class="warning">
             <strong>2PC 的阿克琉斯之踵：协调者阻塞。</strong>如果说协调者在第一阶段收到 Yes 后突然崩溃，参与者已经准备好了资源（比如数据库锁），只能一直等待协调者恢复——因为谁也不知道协调者是准备 Commit 还是 Abort。这种"阻塞"在极端情况下可能持续数小时甚至数天，严重时引发连锁故障。
         </div>
+
+        <h3>交互：切换 2PC 的执行场景</h3>
+<p>点击按钮，观察 2PC 在不同故障下会做出什么决定：</p>
+<div class="vc-status" id="tpcStatus" aria-live="polite">场景：正常提交 —— 所有参与者回复 Yes，协调者广播 Commit。</div>
+<div class="control-row" role="group" aria-label="2PC 场景演示">
+  <button type="button" id="t2ok" aria-pressed="true">全部同意</button>
+  <button type="button" id="t2no" aria-pressed="false">有人拒绝</button>
+  <button type="button" id="t2crash" aria-pressed="false">协调者崩溃</button>
+</div>
 
         <h2>16.2 3PC 与超时机制</h2>
 
@@ -154,6 +247,31 @@
             <li><strong>控制（Orchestration）</strong>：一个协调者（Orchestrator）负责告诉每个服务该做什么、出了错该补偿什么。中心化但易于管理。</li>
         </ul>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-saga-title fig-saga-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Saga：本地事务链与逆序补偿</title>
+    <desc>四个本地事务按顺序执行，失败时按逆序执行补偿操作。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <g font-size="14" text-anchor="middle" fill="#0f172a">
+      <rect x="40" y="60" width="140" height="60" rx="12" fill="#d6f1eb" stroke="#147f80"/><text x="110" y="96">下单 T1</text>
+      <rect x="220" y="60" width="140" height="60" rx="12" fill="#d6f1eb" stroke="#147f80"/><text x="290" y="96">扣库存 T2</text>
+      <rect x="400" y="60" width="140" height="60" rx="12" fill="#d6f1eb" stroke="#147f80"/><text x="470" y="96">支付 T3</text>
+      <rect x="580" y="60" width="140" height="60" rx="12" fill="#d6f1eb" stroke="#147f80"/><text x="650" y="96">发货 T4</text>
+    </g>
+    <line x1="180" y1="90" x2="215" y2="90" stroke="#0f172a" stroke-width="2" marker-end="url(#sg)"/>
+    <line x1="360" y1="90" x2="395" y2="90" stroke="#0f172a" stroke-width="2" marker-end="url(#sg)"/>
+    <line x1="540" y1="90" x2="575" y2="90" stroke="#0f172a" stroke-width="2" marker-end="url(#sg)"/>
+    <path d="M650 215 H115" stroke="#d06d4d" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#sg2)"/>
+    <text x="380" y="205" text-anchor="middle" font-size="13" fill="#b4552f">失败时逆序补偿：C4 → C3 → C2 → C1</text>
+    <text x="380" y="260" text-anchor="middle" font-size="13" fill="#53676d">每个本地事务都有幂等的补偿操作；Saga 不提供隔离性</text>
+    <defs>
+      <marker id="sg" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="sg2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#d06d4d"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 16-2：Saga 把一个大事务拆成一条本地事务链（T1…T4），一旦某一步失败，就沿反方向依次执行补偿（C4…C1）。补偿必须幂等且能应对并发，否则会像正文里的库存事故那样把数据改错。</figcaption>
+</figure>
+
         <p>Saga 不提供隔离性——一个 Saga 执行过程中，其他事务可以看到中间结果。这需要应用层处理这种不完全隔离带来的问题（比如"脏读"）。作为回报，Saga 支持长时间运行、高吞吐，且不会被死锁困扰。</p>
 
         <div class="highlight">
@@ -177,13 +295,36 @@
 
         <p>分布式事务走完这一圈，你会发现：<strong>2PC 太慢，3PC 靠不住，TCC 需要业务改代码，Saga 不隔离，XA 过时了</strong>。没有银弹。那有没有比分布式事务更底层的协调手段？有——<strong>共识算法</strong>。下一章我们进入分布式系统最璀璨的明珠：Raft 共识算法。它在一个更低的层次解决了"几个节点如何就一个值达成一致"的问题，是构建强一致性系统的基石。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Hector Garcia-Molina, Kenneth Salem, <em>Sagas</em>, ACM SIGMOD, 1987，<a href="https://doi.org/10.1145/38713.38742">doi:10.1145/38713.38742</a>（Saga 模式的原始论文）。</li>
+  <li>Michael J. Fischer, Nancy A. Lynch, Michael S. Paterson, <em>Impossibility of Distributed Consensus with One Faulty Process</em>, JACM, 1985，<a href="https://doi.org/10.1145/3149.214121">doi:10.1145/3149.214121</a>（FLP 不可能定理）。</li>
+  <li>X/Open Company, <em>Distributed Transaction Processing: The XA Specification</em>, 1991（XA 规范原文）。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="15.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="17.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('tpcStatus');
+  var map = {
+    t2ok: '场景：正常提交 —— 所有参与者回复 Yes，协调者广播 Commit。',
+    t2no: '场景：有人拒绝 —— 任一参与者回复 No，协调者广播 Abort，所有参与者回滚。',
+    t2crash: '场景：协调者崩溃 —— 已投 Yes 的参与者持有资源锁，无法决定 Commit 还是 Abort，只能阻塞等待协调者恢复。'
+  };
+  Object.keys(map).forEach(function (id) {
+    document.getElementById(id).onclick = function () {
+      Object.keys(map).forEach(function (k) { document.getElementById(k).setAttribute('aria-pressed', String(k === id)); });
+      el.textContent = map[id];
+    };
+  });
+})();
+</script>
 </body>
 </html>
