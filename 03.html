@@ -5,11 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第3章 CAP定理与取舍 | 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>&#x1F310; 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,8 +70,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>CAP 定理与取舍：分区发生时，一致性还是可用性？</h1>
+    <p class="dek">把「三选二」的简化说法放下——CAP 真正约束的是网络分区发生的那一刻，以及无分区时延迟与一致性之间的 PACELC 权衡。</p>
+</header>
 
 <h2>引言：一个猜想的十年证实之路</h2>
 
@@ -91,6 +126,28 @@
     <strong>常见误解澄清：</strong>"三选二"的表述让很多人以为"那我就选 CA，不要 P 就行了"。但在分布式系统中，分区是<strong>必然发生</strong>的——网络设备会故障、光纤会被挖断、交换机需要升级。因此在实际部署中，P 不是可选可不选的，而是必须选择的。所谓"CA 系统"其实只存在于单机系统中，因为单机没有网络分区。
 </div>
 
+<figure>
+  <svg viewBox="0 0 760 420" role="img" aria-labelledby="fig-cap-title fig-cap-desc" xmlns="http://www.w3.org/2000/svg">
+    <title id="fig-cap-title">CAP 三角：网络分区下的一致性—可用性取舍</title>
+    <desc id="fig-cap-desc">顶点分别为一致性 C、可用性 A、分区容忍性 P；分区发生时只能在 C 或 A 之间取舍。</desc>
+    <rect width="760" height="420" rx="16" fill="#f7fbf9"/>
+    <polygon points="380,80 150,360 610,360" fill="#eef7f2" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="380" cy="80" r="10" fill="#147f80"/>
+    <circle cx="150" cy="360" r="10" fill="#d06d4d"/>
+    <circle cx="610" cy="360" r="10" fill="#7461ba"/>
+    <text x="380" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#0f6b6c">C 一致性</text>
+    <text x="150" y="392" text-anchor="middle" font-size="17" font-weight="700" fill="#b4552f">A 可用性</text>
+    <text x="610" y="392" text-anchor="middle" font-size="17" font-weight="700" fill="#5b48a0">P 分区容忍</text>
+    <text x="80" y="205" font-size="13.5" fill="#b4552f">CP 系统：</text>
+    <text x="80" y="225" font-size="13.5" fill="#b4552f">分区时拒绝写入</text>
+    <text x="565" y="205" font-size="13.5" fill="#5b48a0">AP 系统：</text>
+    <text x="565" y="225" font-size="13.5" fill="#5b48a0">分区时继续服务</text>
+    <text x="380" y="245" text-anchor="middle" font-size="14" fill="#0f172a">网络分区必然发生</text>
+    <text x="380" y="267" text-anchor="middle" font-size="14" fill="#0f172a">→ 只能在 C 与 A 之间取舍</text>
+  </svg>
+  <figcaption>图 3-1：CAP 不是「三选二」而是一个条件式约束。只要有网络分区（必然发生），系统就不得不在一致性与可用性之间取舍；没有分区时两者可以兼得。三角形的两个斜边分别对应 CP（拒绝写入）与 AP（继续服务）两类系统的典型分区行为。</figcaption>
+</figure>
+
 <h2>PACELC 扩展</h2>
 
 <p>CAP 定理只讨论了网络分区发生时的情况，但没有回答分区<strong>没有发生</strong>时系统应该怎么做。2012 年，Daniel J. Abadi 提出了 PACELC 扩展，填补了这个空白：</p>
@@ -135,6 +192,14 @@
 
 <h2>BASE 理论</h2>
 
+<p>为了看清不同系统在不同分区情景下的选择，可以用一个开关切换场景，观察典型的响应：</p>
+<div class="vc-status" id="capStatus" aria-live="polite">当前：网络正常 —— 一致性与可用性可以同时满足，真正的取舍发生在分区之后。</div>
+<div class="control-row" role="group" aria-label="CAP 场景切换">
+  <button type="button" id="capNormal" aria-pressed="true">网络正常</button>
+  <button type="button" id="capCP" aria-pressed="false">分区时选 CP</button>
+  <button type="button" id="capAP" aria-pressed="false">分区时选 AP</button>
+</div>
+
 <p>如果说 ACID 是传统数据库的"铁律"，那么 <strong>BASE</strong> 就是分布式系统的"指南"。BASE 是以下三个词的缩写：</p>
 
 <ul>
@@ -155,6 +220,20 @@
 
 <h3>MongoDB 的演进</h3>
 <p>MongoDB 早期版本被批评为"默认牺牲安全性"——写入默认不等待确认，导致数据丢失的案例时有发生。随着版本的演进，MongoDB 逐步引入了可调一致性（Tunable Consistency），允许用户根据场景配置写入关注级别（Write Concern）和读取关注级别（Read Concern）。这个演进故事说明，CAP 选择不是一次性的架构决策，而是需要不断调整的精细配置。</p>
+
+<p>多副本系统常用读写 quorum 的<strong>交集</strong>来保证强一致性。设副本数为 <math class="math-inline" aria-label="N"><mi>N</mi></math>、写入确认数为 <math class="math-inline" aria-label="W"><mi>W</mi></math>、读取确认数为 <math class="math-inline" aria-label="R"><mi>R</mi></math>，则：</p>
+
+<div class="math-equation" role="group" aria-label="读写 quorum 交集条件">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="quorum 交集公式，可横向滚动">
+    <math display="block" aria-label="写集合与读集合的大小之和必须大于副本总数">
+      <mrow>
+        <mi>W</mi><mo>+</mo><mi>R</mi><mo>&gt;</mo><mi>N</mi>
+      </mrow>
+    </math>
+  </div>
+</div>
+
+<p>当 <math class="math-inline" aria-label="N 等于 3"><mi>N</mi><mo>=</mo><mn>3</mn></math> 时取 <math class="math-inline" aria-label="W 等于 R 等于 2"><mi>W</mi><mo>=</mo><mi>R</mi><mo>=</mo><mn>2</mn></math>，读写集合必有交集，从而避免读到已被写入但尚未同步的数据。</p>
 
 <pre><code>// Quorum 读写一致性配置示例 (类 Cassandra CQL 语法)
 // 场景：电商库存系统需要"强一致性"保证
@@ -234,13 +313,36 @@ USING CONSISTENCY QUORUM;
 
 <p>理解了 CAP 定理的核心权衡之后，接下来我们需要深入探索"一致性"本身——它不是一个非黑即白的概念，而是一个<strong>连续谱系</strong>。下一章我们将讨论从线性一致性到最终一致性的各种一致性模型及其实现方法。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Seth Gilbert, Nancy Lynch, <em>Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services</em>, ACM SIGACT News, 2002，<a href="https://doi.org/10.1145/564585.564601">doi:10.1145/564585.564601</a>（CAP 的正式证明）。</li>
+  <li>Eric Brewer, <em>Towards Robust Distributed Systems</em>, PODC 2000 主题演讲（CAP 猜想的提出）。</li>
+  <li>Daniel J. Abadi, <em>Consistency Tradeoffs in Modern Distributed Database System Design</em>, IEEE Computer, 2012，<a href="https://doi.org/10.1109/MC.2012.33">doi:10.1109/MC.2012.33</a>（PACELC）。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="02.html">&#x2190; 上一章</a>
             <a href="index.html">&#x1F4D6; 返回目录</a>
             <a href="04.html">下一章 &#x2192;</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('capStatus');
+  var map = {
+    capNormal: '当前：网络正常 —— 一致性与可用性可以同时满足，真正的取舍发生在分区之后。',
+    capCP: '当前：发生分区，选择 CP —— 优先一致性，拒绝可能造成不一致的写入（牺牲可用性）。',
+    capAP: '当前：发生分区，选择 AP —— 优先可用性，允许各区独立响应（牺牲强一致性）。'
+  };
+  Object.keys(map).forEach(function (id) {
+    document.getElementById(id).onclick = function () {
+      Object.keys(map).forEach(function (k) { document.getElementById(k).setAttribute('aria-pressed', String(k === id)); });
+      el.textContent = map[id];
+    };
+  });
+})();
+</script>
 </body>
 </html>
