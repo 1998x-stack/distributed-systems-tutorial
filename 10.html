@@ -5,11 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第10章 P2P与Gossip协议</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,15 +70,20 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第10章 P2P与Gossip协议</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>P2P 与 Gossip 协议：无中心节点如何发现、传播与路由</h1>
+    <p class="dek">没有中心节点，系统靠随机协作完成找人、传数据、检测故障。本章讲清 Gossip 的对数收敛、SWIM 的 Suspicion 机制与一致性哈希环。</p>
+</header>
 
         <p>前面我们讲的通信模式——RPC 有服务端和客户端之分，消息队列有 Broker 做中转。但如果没有一个中心节点，系统还能正常运作吗？这就是 P2P（Peer-to-Peer）的哲学：每个节点是对等的，没有单点故障，没有中心瓶颈。Napster 用它改变了音乐产业，Bitcoin 用它重构了金融体系，Cassandra 用它实现了全球级的可扩展性。</p>
 
         <p>但去中心化不是免费的。你要解决的问题从"跟一个中心节点通信"变成了"在海量节点中找人、传数据、检测故障"。这一章我们来看 P2P 网络的几种组织方式，以及让这一切运转起来的核心——Gossip 协议和一致性哈希。</p>
 
-        <h3>4.1 P2P 网络结构</h3>
+        <h2>4.1 P2P 网络结构</h2>
 
         <p>P2P 网络可以分成两大类：非结构化的和结构化的。区别在于节点之间是否有明确的拓扑关系。</p>
 
@@ -65,11 +99,39 @@
 
         <p>非结构化网络的魅力在于简单——随便加入、随便离开，但找人靠"喊"，范围一大就不行了。结构化网络（如 Chord 的 DHT 环）把数据 key 哈希到节点组成的环上，查找沿着环跳转，最多 O(log N) 步就能找到目标。每一步都靠近目的地，就像二分查找的分布式版本。</p>
 
-        <h3>4.2 Gossip 协议原理</h3>
+        <h2>4.2 Gossip 协议原理</h2>
 
         <p>Gossip 协议也叫"流行病协议"（Epidemic Protocol）。名字很形象——就像流感传播一样，每个被感染的节点随机找几个节点传播消息，很快整个群体都知道了。</p>
 
         <p>Gossip 的核心参数是 <strong>Fanout</strong>——每个节点每轮传播给多少个随机节点。如果集群有 N 个节点，fanout = f，那么传播轮数大约是 O(log N / log f)。假设 N=10000, f=3，大约 9 轮就能传遍整个集群。这就是 Gossip 的魔力——收敛速度与集群规模是<strong>对数关系</strong>。</p>
+
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-g-title fig-g-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Gossip 感染式传播：fanout=2 的树状扩散</title>
+    <desc>第 0 轮 1 个节点，每轮每个已获知节点随机选 2 个节点传播，获知节点数逐轮翻倍。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <g stroke="#94a3b8" stroke-width="2">
+      <line x1="144" y1="160" x2="291" y2="95"/>
+      <line x1="144" y1="160" x2="291" y2="225"/>
+      <line x1="319" y1="95" x2="471" y2="55"/>
+      <line x1="319" y1="95" x2="471" y2="135"/>
+      <line x1="319" y1="225" x2="471" y2="185"/>
+      <line x1="319" y1="225" x2="471" y2="265"/>
+    </g>
+    <circle cx="130" cy="160" r="14" fill="#147f80"/>
+    <circle cx="305" cy="95" r="14" fill="#d06d4d"/>
+    <circle cx="305" cy="225" r="14" fill="#d06d4d"/>
+    <circle cx="485" cy="55" r="14" fill="#7461ba"/>
+    <circle cx="485" cy="135" r="14" fill="#7461ba"/>
+    <circle cx="485" cy="185" r="14" fill="#7461ba"/>
+    <circle cx="485" cy="265" r="14" fill="#7461ba"/>
+    <text x="30" y="165" font-size="14" fill="#0f172a">轮 0：1</text>
+    <text x="30" y="100" font-size="14" fill="#0f172a">轮 1：2</text>
+    <text x="30" y="60" font-size="14" fill="#0f172a">轮 2：4</text>
+    <text x="560" y="165" font-size="14" fill="#0f172a">第 k 轮新增 f^k 个节点</text>
+  </svg>
+  <figcaption>图 10-1：Gossip 以 fanout=2 传播时的树状扩散。已获知节点每一轮把消息传给少量随机邻居，获知节点数按 f 倍增长，因此传遍 N 个节点只需 O(log N / log f) 轮——收敛速度与集群规模成对数关系。</figcaption>
+</figure>
 
         <pre><code>轮次 0:  ●（初始节点知道消息）
          │  ╲  ╲
@@ -81,13 +143,39 @@
 经过 k 轮，获知节点数 ≈ 1 + f + f² + ... + fᵏ = (fᵏ⁺¹ - 1) / (f - 1)
 当 (fᵏ⁺¹ - 1) / (f - 1) ≥ N 时，消息已传遍全网。</code></pre>
 
+<p>把上面的等比数列求和写成公式，就是 Gossip 传播规模的闭式表达：</p>
+<div class="math-equation" role="group" aria-label="Gossip 传播规模的等比数列求和">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Gossip 传播公式，可横向滚动">
+    <math display="block" aria-label="一加 f 加 f 平方直到 f 的 k 次幂，等于 f 的 k 加一次幂减一除以 f 减一">
+      <mrow>
+        <mn>1</mn><mo>+</mo><mi>f</mi><mo>+</mo><msup><mi>f</mi><mn>2</mn></msup>
+        <mo>+</mo><mo>&#x22EF;</mo><mo>+</mo><msup><mi>f</mi><mi>k</mi></msup>
+        <mo>=</mo>
+        <mfrac>
+          <mrow><msup><mi>f</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>-</mo><mn>1</mn></mrow>
+          <mrow><mi>f</mi><mo>-</mo><mn>1</mn></mrow>
+        </mfrac>
+      </mrow>
+    </math>
+  </div>
+</div>
+
         <p>Cassandra 的 Gossip 实现是工业界的标杆。每个节点每秒和最多 3 个随机节点交换信息，信息包括：自身状态、其他已知节点的状态、节点间的延迟采样。这样不需要任何中心化的配置服务，新节点加入后几十秒内就被整个集群"发现"了。</p>
 
         <div class="tip">
           <p><strong>Gossip 的收敛保证</strong>：虽然 Gossip 是随机传播，但只要 Fanout ≥ 1 且每轮选择不同的随机节点，消息以概率 1 在有限轮内传遍全网。但是"概率 1"不是"确定性 1"——在极端情况下（连续多轮选中同一小群节点），消息可能迟迟传不到某个角落。工程上通常容忍这种极小概率的"最终一致性"延迟。</p>
         </div>
 
-        <h3>4.3 SWIM 故障检测</h3>
+        <h2>4.3 SWIM 故障检测</h2>
+
+        <h3>交互：亲手推演 Gossip 传播</h3>
+<p>下面用 8 个节点、fanout=2 做一次确定性的感染式传播：每轮每个已获知节点按顺序传给 2 个尚不知道的节点。</p>
+<div class="vc-status" id="gStatus" aria-live="polite">已获知：1 / 8 个节点（轮次 0）</div>
+<div class="control-row" role="group" aria-label="Gossip 传播演示">
+  <button type="button" id="gStep">传播一轮</button>
+  <button type="button" id="gReset">重置</button>
+</div>
+<p>种子只有 1 个节点，第 1 轮变 3 个、第 2 轮变 7 个，第 3 轮就覆盖全部 8 个——节点数越多，对数收敛的优势越明显。</p>
 
         <p>传统的心跳检测（Heartbeat）要求每个节点定期向中心节点报告。中心节点压力大、有单点故障、在大型集群中扩展性差。SWIM（Scalable Weakly-consistent Infection-style Process Group Membership Protocol）换了个思路：</p>
 
@@ -103,13 +191,32 @@
 
         <p>SWIM 比传统心跳检测好在两个地方：（1）每个节点的工作量不随集群规模增长（O(1) vs O(N)）；（2）没有单点故障；（3）猜测机制降低了误报率。Consul 的 Serf 层、Cassandra 的故障检测都受了 SWIM 的启发。</p>
 
-        <h3>4.4 一致性哈希</h3>
+        <h2>4.4 一致性哈希</h2>
 
         <p>假设你有 N 个缓存节点，经典的哈希取模（hash(key) % N）在节点增删时会导致大量缓存失效——几乎所有的 key 都需要重新映射。一致性哈希解决了这个问题。</p>
 
         <p>一致性哈希把整个哈希空间组织成一个环（0 到 2³²-1）。每个节点映射到环上的一个点，每个 key 也映射到环上的一个点，然后顺时针找到最近的节点存储。当新增一个节点时，只有该节点和它逆时针方向邻居之间的 key 需要迁移——其他 key 不受影响。</p>
 
         <p><strong>虚拟节点</strong>的引入是实际部署的关键改进。一个物理节点对应多个虚拟节点（分布在环的不同位置），这解决了两个问题：（1）节点之间负载不均——如果物理节点少，环上的分布可能不均匀；（2）节点下线时，负载可以由多个节点分担，而不是全部转移给一个邻居。</p>
+
+<figure>
+  <svg viewBox="0 0 760 360" role="img" aria-labelledby="fig-h-title fig-h-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>一致性哈希环：key 顺时针落到最近节点</title>
+    <desc>四个物理节点分布在哈希环上，key k 顺时针找到最近节点 N2；新增节点只迁移相邻区间。</desc>
+    <rect width="760" height="360" rx="16" fill="#f7fbf9"/>
+    <circle cx="380" cy="180" r="130" fill="none" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="380" cy="50" r="12" fill="#147f80"/><text x="380" y="30" text-anchor="middle" font-size="14" fill="#0f6b6c">N1</text>
+    <circle cx="510" cy="180" r="12" fill="#d06d4d"/><text x="536" y="185" font-size="14" fill="#b4552f">N2</text>
+    <circle cx="380" cy="310" r="12" fill="#7461ba"/><text x="380" y="338" text-anchor="middle" font-size="14" fill="#5b48a0">N3</text>
+    <circle cx="250" cy="180" r="12" fill="#2f8f8f"/><text x="224" y="185" text-anchor="end" font-size="14" fill="#1f6b6b">N4</text>
+    <circle cx="472" cy="88" r="8" fill="#b4552f" stroke="#fff" stroke-width="2"/>
+    <text x="472" y="74" text-anchor="middle" font-size="13" fill="#b4552f">key k</text>
+    <path d="M482 96 A130 130 0 0 1 506 168" fill="none" stroke="#d06d4d" stroke-width="2.5" marker-end="url(#hash-ar)"/>
+    <text x="380" y="180" text-anchor="middle" font-size="14" fill="#0f172a">顺时针找最近节点</text>
+    <defs><marker id="hash-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#d06d4d"/></marker></defs>
+  </svg>
+  <figcaption>图 10-2：一致性哈希把哈希空间卷成环，节点与 key 都映射到环上，key 顺时针落到第一个遇到的节点。新增或移除一个节点时，只有相邻一段区间的 key 需要迁移，而不是重新映射几乎全部 key；虚拟节点则让这段区间的负载能被多个节点分担。</figcaption>
+</figure>
 
         <table>
           <tr><th>特性</th><th>普通哈希</th><th>一致性哈希（有虚拟节点）</th></tr>
@@ -121,7 +228,7 @@
 
         <p>Redis Cluster 的一致性哈希实现稍有不同——它用了 16384 个哈希槽（slot），每个节点负责一段槽范围。槽的分配是静态的，增删节点时只需要迁移槽和对应的 key。这种"槽"的设计本质上是一致性哈希的变体，优点是迁移粒度更细、管理更直观。</p>
 
-        <h3>4.5 真实案例</h3>
+        <h2>4.5 真实案例</h2>
 
         <p><strong>Dynamo 的零停机扩容</strong>：Amazon Dynamo 论文描述了一个 P2P 存储系统，核心就是用一致性哈希 + Gossip 协议实现的。节点加入时只需要从相邻节点迁走部分数据，不需要全量重分布；节点离开时数据自动迁移到剩余节点。客户端的请求无需修改配置——因为一致性哈希让客户端自己就能计算出 key 应该落到哪个节点上。Dynamo 的设计影响了后来的 Cassandra、Riak 和 Voldemort。</p>
 
@@ -134,13 +241,49 @@
 
         <p>P2P 和 Gossip 展示了分布式系统的一种极端可能性——完全没有中心节点，全凭节点之间的随机协作完成发现、检测和数据路由。这种模式在去中心化、容错、扩展性上有天然优势，但在可控性和一致性上做出了妥协。下一章我们来聊一个相反方向的方案——服务网格，它在中心化管控和去中心化执行之间找到了一个精妙的平衡。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Alan Demers et al., <em>Epidemic Algorithms for Replicated Database Maintenance</em>, PODC 1987，<a href="https://doi.org/10.1145/41840.41841">doi:10.1145/41840.41841</a>（Gossip/流行病算法奠基之作）。</li>
+  <li>Abhinandan Das, Indranil Gupta, Ashish Motivala, <em>SWIM: Scalable Weakly-consistent Infection-style Process Group Membership Protocol</em>, DSN 2002，<a href="https://doi.org/10.1109/DSN.2002.1028914">doi:10.1109/DSN.2002.1028914</a>。</li>
+  <li>David Karger et al., <em>Consistent Hashing and Random Trees</em>, STOC 1997，<a href="https://doi.org/10.1145/258533.258660">doi:10.1145/258533.258660</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="09.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="11.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var total = 8;
+  var known = [true, false, false, false, false, false, false, false];
+  var round = 0;
+  var el = document.getElementById('gStatus');
+  function count() { var c = 0; for (var i = 0; i < total; i++) { if (known[i]) c++; } return c; }
+  function render(msg) {
+    el.textContent = '已获知：' + count() + ' / ' + total + ' 个节点（轮次 ' + round + '）' + (msg ? ' · ' + msg : '');
+  }
+  document.getElementById('gStep').onclick = function () {
+    var snapshot = known.slice();
+    var added = 0;
+    for (var i = 0; i < total; i++) {
+      if (!snapshot[i]) continue;
+      var picked = 0;
+      for (var j = 0; j < total && picked < 2; j++) {
+        if (!known[j]) { known[j] = true; picked++; added++; }
+      }
+    }
+    round++;
+    render(added ? ('本轮新增 ' + added + ' 个') : '已全部获知，传播结束');
+  };
+  document.getElementById('gReset').onclick = function () {
+    known = [true, false, false, false, false, false, false, false];
+    round = 0; render('已重置');
+  };
+})();
+</script>
 </body>
 </html>
