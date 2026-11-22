@@ -108,7 +108,7 @@
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-g-title fig-g-desc" xmlns="http://www.w3.org/2000/svg">
     <title>Gossip 感染式传播：fanout=2 的树状扩散</title>
-    <desc>第 0 轮 1 个节点，每轮每个已获知节点随机选 2 个节点传播，获知节点数逐轮翻倍。</desc>
+    <desc>第 0 轮 1 个节点，每个新获知节点在下一轮随机选 2 个节点传播，新增节点数逐轮翻倍（×2）。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <g stroke="#94a3b8" stroke-width="2">
       <line x1="144" y1="160" x2="291" y2="95"/>
@@ -130,14 +130,14 @@
     <text x="30" y="60" font-size="14" fill="#0f172a">轮 2：4</text>
     <text x="560" y="165" font-size="14" fill="#0f172a">第 k 轮新增 f^k 个节点</text>
   </svg>
-  <figcaption>图 10-1：Gossip 以 fanout=2 传播时的树状扩散。已获知节点每一轮把消息传给少量随机邻居，获知节点数按 f 倍增长，因此传遍 N 个节点只需 O(log N / log f) 轮——收敛速度与集群规模成对数关系。</figcaption>
+  <figcaption>图 10-1：Gossip 以 fanout=2 传播时的树状扩散。每个新获知的节点在下一轮把消息传给 f 个随机邻居，新增节点数按 f 倍增长，因此传遍 N 个节点只需 O(log N / log f) 轮——收敛速度与集群规模成对数关系。</figcaption>
 </figure>
 
         <pre><code>轮次 0:  ●（初始节点知道消息）
          │  ╲  ╲
-轮次 1:  ●  ●  ●（3 个新节点）
-        ╱│╲ ╱│╲ ╱│╲
-轮次 2: ●●●●●●●●●（9 个新节点）
+轮次 1:  ●  ●（新增 2 个，累计 3 个）
+        ╱│╲ ╱│╲
+轮次 2: ●●●●（新增 4 个，累计 7 个）
         ...
 
 经过 k 轮，获知节点数 ≈ 1 + f + f² + ... + fᵏ = (fᵏ⁺¹ - 1) / (f - 1)
@@ -169,13 +169,13 @@
         <h2>4.3 SWIM 故障检测</h2>
 
         <h3>交互：亲手推演 Gossip 传播</h3>
-<p>下面用 8 个节点、fanout=2 做一次确定性的感染式传播：每轮每个已获知节点按顺序传给 2 个尚不知道的节点。</p>
+<p>下面用 8 个节点、fanout=2 做一次确定性的感染式传播（教学示意，沿用上面“感染树”模型：每个节点只在获知后的下一轮按顺序传给 2 个尚不知道的节点，之后不再重复传播）。</p>
 <div class="vc-status" id="gStatus" aria-live="polite">已获知：1 / 8 个节点（轮次 0）</div>
 <div class="control-row" role="group" aria-label="Gossip 传播演示">
   <button type="button" id="gStep">传播一轮</button>
   <button type="button" id="gReset">重置</button>
 </div>
-<p>种子只有 1 个节点，第 1 轮变 3 个、第 2 轮变 7 个，第 3 轮就覆盖全部 8 个——节点数越多，对数收敛的优势越明显。</p>
+<p>种子只有 1 个节点：第 1 轮新增 2 个（累计 3 个），第 2 轮新增 4 个（累计 7 个），第 3 轮把最后 1 个节点也覆盖到，达到全部 8 个。新增数每轮按 fanout 翻倍，这就是对数收敛的直观来源。</p>
 
         <p>传统的心跳检测（Heartbeat）要求每个节点定期向中心节点报告。中心节点压力大、有单点故障、在大型集群中扩展性差。SWIM（Scalable Weakly-consistent Infection-style Process Group Membership Protocol）换了个思路：</p>
 
@@ -260,6 +260,7 @@
 (function () {
   var total = 8;
   var known = [true, false, false, false, false, false, false, false];
+  var frontier = [0]; // 仅上一轮新获知的节点会继续传播（感染树模型）
   var round = 0;
   var el = document.getElementById('gStatus');
   function count() { var c = 0; for (var i = 0; i < total; i++) { if (known[i]) c++; } return c; }
@@ -267,20 +268,21 @@
     el.textContent = '已获知：' + count() + ' / ' + total + ' 个节点（轮次 ' + round + '）' + (msg ? ' · ' + msg : '');
   }
   document.getElementById('gStep').onclick = function () {
-    var snapshot = known.slice();
+    var next = [];
     var added = 0;
-    for (var i = 0; i < total; i++) {
-      if (!snapshot[i]) continue;
+    for (var fi = 0; fi < frontier.length; fi++) {
       var picked = 0;
       for (var j = 0; j < total && picked < 2; j++) {
-        if (!known[j]) { known[j] = true; picked++; added++; }
+        if (!known[j]) { known[j] = true; next.push(j); picked++; added++; }
       }
     }
+    frontier = next;
     round++;
     render(added ? ('本轮新增 ' + added + ' 个') : '已全部获知，传播结束');
   };
   document.getElementById('gReset').onclick = function () {
     known = [true, false, false, false, false, false, false, false];
+    frontier = [0];
     round = 0; render('已重置');
   };
 })();
