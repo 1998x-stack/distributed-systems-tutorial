@@ -5,11 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第18章 Paxos与BFT — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示、公式与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .math-inline { font-family: "Cambria Math", "STIX Two Math", serif; vertical-align: -.05em; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #147f80; color: #fff; border-color: #147f80; }
+        .vc-status { min-height: 1.5em; font-weight: 600; color: #0f4f52; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -41,10 +71,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
 
-        <h2>第18章 Paxos与BFT</h2>
+<header class="article-header">
+    <h1>Paxos 与 BFT：从兼职议会到并行共识</h1>
+    <p class="dek">从 Basic Paxos 的两阶段，到 PBFT 的 3f+1、HotStuff 的线性通信与并行共识，本章沿“信任假设 × 性能 × 工程成本”的主线梳理共识家族。</p>
+</header>
 
         <p>Leslie Lamport 在 1989 年写了一篇论文，用一个虚构的"兼职议会"（The Part-Time Parliament）的寓言故事来讲解共识算法。这篇论文以古希腊小岛 Paxos 上的议会如何通过法定人数、投票、日志登记来通过决议为隐喻，完整阐述了 Paxos 共识算法。然而，这篇论文的寓言形式让审稿人直呼看不懂——Lamport 花了十几年"推销"自己的算法，直到 2001 年才发表简化版《Paxos Made Simple》。而讽刺的是，"Paxos Made Simple"仍然是很多人眼中"一点都不 Simple"的算法。</p>
 
@@ -95,6 +129,34 @@ Acceptor:
             <strong>Paxos 的精髓：</strong>为什么 Paxos 能保证一致性而不死锁？核心在于 <strong>Quorum 的交叠性质</strong>——两个多数派必然至少有一个重叠的 Acceptor。这个重叠的 Acceptor 会因为承诺（Promise）而记住旧提案的 value，从而强迫后续提案使用相同的 value。这就是"一旦达成一致，永不改变"的数学保证。
         </div>
 
+<figure>
+  <svg viewBox="0 0 760 400" role="img" aria-labelledby="fig-px-title fig-px-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Basic Paxos 两阶段消息流</title>
+    <desc>Proposer 先发 Prepare，收到多数派 Promise 后再发 Accept，Acceptor 接受后回复 Accepted。</desc>
+    <rect width="760" height="400" rx="16" fill="#f7fbf9"/>
+    <line x1="200" y1="60" x2="200" y2="360" stroke="#0f172a" stroke-width="2"/>
+    <line x1="560" y1="60" x2="560" y2="360" stroke="#147f80" stroke-width="2"/>
+    <text x="200" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Proposer</text>
+    <text x="560" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">Acceptors（多数派）</text>
+    <text x="24" y="105" font-size="13" fill="#b4552f">阶段 1</text>
+    <path d="M208 100 H552" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#px)"/>
+    <text x="380" y="92" text-anchor="middle" font-size="12.5" fill="#0f172a">Prepare(N)</text>
+    <path d="M552 150 H208" stroke="#147f80" stroke-width="2" fill="none" marker-end="url(#px2)"/>
+    <text x="380" y="142" text-anchor="middle" font-size="12.5" fill="#0f6b6c">Promise(N, acceptedBallot, acceptedValue)</text>
+    <text x="24" y="230" font-size="13" fill="#b4552f">阶段 2</text>
+    <path d="M208 220 H552" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#px)"/>
+    <text x="380" y="212" text-anchor="middle" font-size="12.5" fill="#0f172a">Accept(N, v)</text>
+    <path d="M552 280 H208" stroke="#147f80" stroke-width="2" fill="none" marker-end="url(#px2)"/>
+    <text x="380" y="272" text-anchor="middle" font-size="12.5" fill="#0f6b6c">Accepted(N, v) → Learner 学习</text>
+    <text x="380" y="340" text-anchor="middle" font-size="13" fill="#53676d">若已有更小编号的 value，Proposer 必须沿用其中编号最高者</text>
+    <defs>
+      <marker id="px" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="px2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 18-1：Basic Paxos 的两阶段消息流。阶段 1 的 Prepare/Promise 只锁定提案号并回传已有值，阶段 2 的 Accept/Accepted 才真正选定值。两个多数派必有重叠 Acceptor，它因 Promise 而记住旧值，从而保证“一旦选定不再改变”。</figcaption>
+</figure>
+
         <h2>18.2 Multi-Paxos 与优化</h2>
 
         <p>Basic Paxos 每达成一次共识需要两轮 RPC（Prepare + Accept），延迟高且吞吐低。实际系统几乎从不使用 Basic Paxos，而是使用 <strong>Multi-Paxos</strong>——在稳定的 Leader 下，跳过 Prepare 阶段，只执行 Accept 阶段。</p>
@@ -114,6 +176,34 @@ Acceptor:
 
         <p>PBFT（Practical Byzantine Fault Tolerance）是 Miguel Castro 和 Barbara Liskov 在 1999 年提出的实用拜占庭容错算法。它的核心约束是 <strong>3f+1</strong>——要容忍 f 个拜占庭节点，至少需要 3f+1 个总节点（因为恶意的节点可以发送矛盾信息，需要额外一轮投票来消除歧义）。</p>
 
+<p>用公式表达 PBFT 的规模要求：容忍 f 个拜占庭节点至少需要</p>
+<div class="math-equation" role="group" aria-label="PBFT 的节点与阀值要求">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="PBFT 阀值公式，可横向滚动">
+    <math display="block" aria-label="最少节点数等于 3f 加 1，共识阀值等于 2f 加 1">
+      <mrow>
+        <msub><mi>N</mi><mtext>min</mtext></msub><mo>=</mo><mn>3</mn><mi>f</mi><mo>+</mo><mn>1</mn>
+        <mo>,</mo>
+        <mtext>quorum</mtext><mo>=</mo><mn>2</mn><mi>f</mi><mo>+</mo><mn>1</mn>
+      </mrow>
+    </math>
+  </div>
+</div>
+
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-bft-title fig-bft-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>PBFT 的 3f+1 阀值</title>
+    <desc>f=1 时需要 4 个节点，其中 1 个可能是拜占庭节点，至少 2f+1=3 个一致才能推进。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <circle cx="150" cy="130" r="34" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="150" y="136" text-anchor="middle" font-size="15" fill="#0f6b6c">诚实</text>
+    <circle cx="280" cy="130" r="34" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="280" y="136" text-anchor="middle" font-size="15" fill="#0f6b6c">诚实</text>
+    <circle cx="410" cy="130" r="34" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="410" y="136" text-anchor="middle" font-size="15" fill="#0f6b6c">诚实</text>
+    <circle cx="540" cy="130" r="34" fill="#fbdada" stroke="#d06d4d" stroke-width="2" stroke-dasharray="5 4"/><text x="540" y="136" text-anchor="middle" font-size="15" fill="#b4552f">作恶</text>
+    <text x="380" y="60" text-anchor="middle" font-size="14" fill="#0f172a">f=1 时需要 3f+1 = 4 个节点</text>
+    <text x="380" y="215" text-anchor="middle" font-size="14" fill="#b4552f">至少 2f+1 = 3 个诚实节点一致，才能推进</text>
+  </svg>
+  <figcaption>图 18-2：拜占庭容错的 3f+1 阈值（以 f=1 为例）。作恶节点可能发送矛盾消息，若只有 2f+1 个节点，诚实与作恶集合无法可靠区分；取 3f+1 后，任意两个大小 2f+1 的集合至少重叠 f+1 个节点，其中必有诚实节点提供矛盾证据。</figcaption>
+</figure>
+
         <p>PBFT 的三阶段流程（以客户端发送请求到主节点为起点）：</p>
 
         <ol>
@@ -130,6 +220,16 @@ Acceptor:
 
         <h2>18.4 HotStuff 与链式共识</h2>
 
+        <h3>交互：按容错数推算节点规模</h3>
+<p>切换 f，观察 BFT 系统所需的最少节点数与共识阈值：</p>
+<div class="vc-status" id="bftStatus" aria-live="polite">f=1 · 最少节点 3f+1=4，共识阈值 2f+1=3</div>
+<div class="control-row" role="group" aria-label="BFT 阈值演示">
+  <button type="button" data-f="0">f=0</button>
+  <button type="button" data-f="1" aria-pressed="true">f=1</button>
+  <button type="button" data-f="2">f=2</button>
+  <button type="button" data-f="3">f=3</button>
+</div>
+
         <p>2018 年，VMware Research 的团队提出了 HotStuff，它是第一个将 BFT 共识的通信复杂度从 O(n²) 降到 <strong>O(n)</strong> 的协议。HotStuff 的核心创新是<strong>链式共识（Chained Consensus）</strong>：提案者收集签名形成"QC（Quorum Certificate）"，QC 本身作为下一个提案的证明，串联成一条链。</p>
 
         <p>在 HotStuff 中，Leader 只需向所有副本广播一个提案，收集签名后形成 QC，然后进入下一轮。每轮只有 Leader → 所有节点 的单向通信，避免了 PBFT 的全连接受限。Facebook 的 <strong>LibraBFT</strong>（Diem）就是基于 HotStuff 的变体实现的。</p>
@@ -145,6 +245,10 @@ Acceptor:
         <p>更具体地说：Gatling 将一个宽分配周期中收集到的多个提案打包到同一个"超级块"中，然后用一个批次共识来确认整个超级块。这样，多个提案的共识延迟被平均分摊——如果在一个 RTT 中收集了 1000 个提案，单个提案的有效确认延迟降低到 RTT/1000。</p>
 
         <p>Gatling 的实验数据表明，在 64 节点的广域网环境下，它的吞吐达到了 Raft 的 <strong>18 倍</strong>，而延迟几乎与单实例共识持平。这种"突破单网络延迟下限"的特性，在跨洲数据复制和 DeFi（去中心化金融）中具有极大的应用前景。</p>
+
+        <div class="tip">
+            <strong>关于这组数字：</strong>“吞吐达 Raft 的 18 倍”沿用本页既有叙述，本教程未附原始论文的出处（表号/图号），也未复现该实验，读者引用前请自行核对原文。相比之下，同一领域的 Narwhal/Tusk（EuroSys 2022）有可查的论文，可作为并行共识方向的可靠参考。
+        </div>
 
         <h2>18.6 共识算法全景对比</h2>
 
@@ -217,13 +321,38 @@ Acceptor:
 
         <p>从 Paxos 的"兼职议会"到 Gatling 的并行共识，我们花了 30 多年才真正理解了"如何让多台机器就一个值达成一致"。共识算法是所有分布式一致性的基石——从底层的共识层往上，我们可以构建复制状态机、分布式数据库、甚至全球规模的金融服务。下一章开始，我们将进入分布式系统的另一个重要维度——<strong>并行计算模型</strong>，探讨如何让多台机器协同处理一个计算任务而非仅仅存储一份数据。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Leslie Lamport, <em>The Part-Time Parliament</em>, ACM TOCS, 1998，<a href="https://doi.org/10.1145/279227.279229">doi:10.1145/279227.279229</a>（Paxos 的假设事原版）。</li>
+  <li>Leslie Lamport, <em>Paxos Made Simple</em>, ACM SIGACT News, 2001，<a href="https://lamport.azurewebsites.net/pubs/paxos-simple.pdf">lamport.azurewebsites.net/pubs/paxos-simple.pdf</a>（简化版）。</li>
+  <li>Miguel Castro, Barbara Liskov, <em>Practical Byzantine Fault Tolerance</em>, OSDI 1999（PBFT 原始论文）。</li>
+  <li>Maofan Yin et al., <em>HotStuff: BFT Consensus with Linearity and Responsiveness</em>, PODC 2019，<a href="https://doi.org/10.1145/3293611.3331591">doi:10.1145/3293611.3331591</a>。</li>
+  <li>George Danezis et al., <em>Narwhal and Tusk: A DAG-based Mempool and Efficient BFT Consensus</em>, EuroSys 2022，<a href="https://doi.org/10.1145/3492321.3519594">doi:10.1145/3492321.3519594</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="17.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="19.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('bftStatus');
+  var btns = document.querySelectorAll('.control-row button[data-f]');
+  function update(f) {
+    var n = 3 * f + 1, q = 2 * f + 1;
+    el.textContent = 'f=' + f + ' · 最少节点 3f+1=' + n + '，共识阈值 2f+1=' + q;
+  }
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      update(+b.getAttribute('data-f'));
+    };
+  });
+})();
+</script>
 </body>
 </html>
