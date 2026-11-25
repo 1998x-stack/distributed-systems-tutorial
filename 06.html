@@ -3,13 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第6章 序列化与编解码 | 分布式系统教程</title>
+    <title>第6章 序列化与编解码 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .var-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; font-family: 'JetBrains Mono', monospace; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>&#x1F310; 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -17,7 +46,7 @@
             <li><a href="03.html">第3章 CAP定理与取舍</a></li>
             <li><a href="04.html">第4章 一致性模型</a></li>
             <li><a href="05.html">第5章 通信基础</a></li>
-            <li><a href="06.html" class="active">第6章 序列化与编解码</a></li>
+            <li><a href="06.html" class="active" aria-current="page">第6章 序列化与编解码</a></li>
             <li><a href="07.html">第7章 分布式系统设计模式</a></li>
             <li><a href="08.html">第8章 RPC远程过程调用</a></li>
             <li><a href="09.html">第9章 消息队列与事件驱动</a></li>
@@ -41,8 +70,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>序列化与编解码：Schema、Varint 与零拷贝</h1>
+    <p class="dek">从文本与二进制两大阵营的对比出发，拆解 Varint 与 ZigZag 的编码原理，再进入 Schema 演化与零拷贝序列化的工程取舍。</p>
+</header>
 
 <h2>引言：分布式系统的"通用语言"</h2>
 
@@ -133,6 +168,28 @@
     </tbody>
 </table>
 
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-enc-title fig-enc-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>同一记录在 JSON 与 Protobuf 中的编码</title>
+    <desc>记录 id=123, name="li" 在 JSON 文本中占 22 字节，在 Protobuf 二进制中仅占 6 字节。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <text x="20" y="38" font-size="14" font-weight="700" fill="#0f172a">同一条记录：{ id: 123, name: "li" }</text>
+    <text x="20" y="84" font-size="13" fill="#b4552f">JSON（文本，22 字节，可读）</text>
+    <rect x="20" y="94" width="700" height="34" rx="6" fill="#fef3c7" stroke="#d97706"/>
+    <text x="40" y="117" font-size="13" font-family="monospace" fill="#92400e">{&quot;id&quot;:123,&quot;name&quot;:&quot;li&quot;}</text>
+    <text x="20" y="168" font-size="13" fill="#0f6b6c">Protobuf（二进制，6 字节，不可读）</text>
+    <rect x="20" y="178" width="80" height="34" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="60" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f6b6c">08</text>
+    <rect x="108" y="178" width="80" height="34" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="148" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f6b6c">7B</text>
+    <rect x="196" y="178" width="80" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="236" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">12</text>
+    <rect x="284" y="178" width="80" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="324" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">02</text>
+    <rect x="372" y="178" width="80" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="412" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">6C</text>
+    <rect x="460" y="178" width="80" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="500" y="200" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">69</text>
+    <text x="552" y="200" font-size="12" fill="#53676d">← 'l','i'</text>
+    <text x="20" y="242" font-size="12" fill="#53676d">08=字段1·varint，7B=123；12=字段2·长度分隔，02=长度2，6C 69=&quot;li&quot;</text>
+  </svg>
+  <figcaption>图 6-1：同一条记录 { id: 123, name: "li" } 的两种编码。JSON 为可读文本但占 22 字节；Protobuf 用“字段号+线型”的单字节标签（ 08、12）搭配 Varint（7B=123）与长度分隔串，仅 6 字节。代价是必须持有 Schema 才能解读——字段号是解码的唯一依据。</figcaption>
+</figure>
+
 <div class="tip">
     <strong>选型建议：</strong>如果只是简单的 REST API 或开发者调试工具，JSON 是最省心的选择。对于内部服务间的高吞吐 RPC，Protobuf 是标配（gRPC 就是基于它）。对于大数据处理管道（尤其是 Kafka 和 Hadoop 生态），Avro 凭借动态 Schema 和 Splittable 特性是首选。对于游戏或高频交易等极致延迟场景，考虑 FlatBuffers 或 Cap'n Proto。
 </div>
@@ -162,9 +219,48 @@
 
 <p>对于小整数（<128），Varint 只需要 1 字节；而固定 int32 永远需要 4 字节。在实际数据中，大部分整数都是小值，Varint 能显著压缩数据体积。</p>
 
+<figure>
+  <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-varint-title fig-varint-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Varint 编码数字 300</title>
+    <desc>300 被拆成两组 7 位，加上 continuation 标志位后输出 0xAC 0x02 两个字节。</desc>
+    <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+    <text x="20" y="38" font-size="14" font-weight="700" fill="#0f172a">编码 300 = 1 0010 1100₂（二进制共 9 位）</text>
+    <text x="20" y="84" font-size="13" fill="#53676d">从低位起，每 7 位一组：</text>
+    <rect x="330" y="66" width="92" height="30" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="376" y="86" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">0101100</text>
+    <rect x="430" y="66" width="92" height="30" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="476" y="86" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f6b6c">0000010</text>
+    <text x="330" y="120" font-size="12" fill="#53676d">低位组（后面还有）</text><text x="430" y="120" font-size="12" fill="#53676d">高位组（最后一组）</text>
+    <text x="20" y="168" font-size="13" fill="#0f172a">加上 continuation 最高位：低位组补 1，高位组补 0</text>
+    <rect x="330" y="150" width="92" height="30" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="376" y="170" text-anchor="middle" font-size="12" font-family="monospace" fill="#1e40af">1 0101100 = AC</text>
+    <rect x="430" y="150" width="92" height="30" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="476" y="170" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f6b6c">0 0000010 = 02</text>
+    <text x="20" y="225" font-size="14" font-weight="700" fill="#0f172a">输出字节：[0xAC, 0x02]（2 字节，而非固定 4 字节）</text>
+  </svg>
+  <figcaption>图 6-2：Varint 编码 300。每个字节最高位是 continuation 标志：为 1 表示后面还有字节，为 0 表示这是最后一组。小整数的有效位少，字节数也随之减少；但这也意味着 Varint 本身不自定边界，必须从流中按标志位逐个读取，且负数会因补码高位全 1 而膨胀，这正是下一节 ZigZag 要解决的问题。</figcaption>
+</figure>
+
+<h3>交互：Varint 编码器</h3>
+<p>点击不同整数，观察它们编码后的字节与长度（编码规则与上文一致，可在控制台复现）：</p>
+<div class="var-status" id="varStatus" aria-live="polite">300 → [0xAC, 0x02]（2 字节）</div>
+<div class="control-row" role="group" aria-label="Varint 编码演示">
+  <button type="button" data-v="1">1</button>
+  <button type="button" data-v="127">127</button>
+  <button type="button" data-v="128">128</button>
+  <button type="button" data-v="300" aria-pressed="true">300</button>
+  <button type="button" data-v="16384">16384</button>
+</div>
+
 <h3>ZigZag 编码</h3>
 
 <p>但对于负数，Varint 就失效了——在二进制补码中，-1 表示成 0xFFFFFFFF，用 Varint 编码需要 5 字节。Protobuf 使用 <strong>ZigZag</strong> 编码解决这个问题：将负数映射到正奇数，正数映射到正偶数。</p>
+
+<div class="math-equation" role="group" aria-label="ZigZag 映射公式">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="ZigZag 映射公式，可横向滚动">
+    <math display="block" aria-label="zigzag n 等于 n 左移一位后与 n 算术右移 31 位的结果异或">
+      <mrow>
+        <mtext>zigzag</mtext><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>n</mi><mo>&lt;&lt;</mo><mn>1</mn><mo>)</mo><mo>⊕</mo><mo>(</mo><mi>n</mi><mo>&gt;&gt;</mo><mn>31</mn><mo>)</mo>
+      </mrow>
+    </math>
+  </div>
+</div>
 
 <pre><code>// ZigZag 映射公式 (sint32):
 // n -> (n &lt;&lt; 1) ^ (n &gt;&gt; 31)
@@ -268,6 +364,36 @@ write(socket, tmp_buf, len); // 用户 -> 内核 -> 网卡
 // 零拷贝方式 (sendfile)：2 次拷贝
 sendfile(socket, file, len); // 磁盘 -> 内核 -> 网卡</code></pre>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-zc-title fig-zc-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>传统拷贝与零拷贝的数据路径</title>
+    <desc>传统 read/write 需经内核→用户→内核的 4 次拷贝；sendfile 让数据直接从内核缓冲区到网卡。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="20" y="36" font-size="14" font-weight="700" fill="#b4552f">传统 read + write：4 次拷贝、4 次上下文切换</text>
+    <rect x="20" y="56" width="110" height="40" rx="8" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="80" text-anchor="middle" font-size="12" fill="#334155">磁盘</text>
+    <rect x="180" y="56" width="150" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="255" y="80" text-anchor="middle" font-size="12" fill="#0f6b6c">内核读缓冲</text>
+    <rect x="380" y="56" width="150" height="40" rx="8" fill="#fef3c7" stroke="#d97706"/><text x="455" y="80" text-anchor="middle" font-size="12" fill="#92400e">用户缓冲区</text>
+    <rect x="580" y="56" width="160" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="660" y="80" text-anchor="middle" font-size="12" fill="#1e40af">Socket 缓冲 → 网卡</text>
+    <path d="M132 76 H176" stroke="#0f172a" stroke-width="2" marker-end="url(#zc)"/>
+    <path d="M332 76 H376" stroke="#0f172a" stroke-width="2" marker-end="url(#zc)"/>
+    <path d="M532 76 H576" stroke="#0f172a" stroke-width="2" marker-end="url(#zc)"/>
+    <text x="255" y="118" text-anchor="middle" font-size="11" fill="#53676d">拷贝 1</text><text x="455" y="118" text-anchor="middle" font-size="11" fill="#53676d">拷贝 2</text><text x="660" y="118" text-anchor="middle" font-size="11" fill="#53676d">拷贝 3/4</text>
+    <text x="20" y="170" font-size="14" font-weight="700" fill="#0f6b6c">sendfile：2 次拷贝，跳过用户空间</text>
+    <rect x="20" y="190" width="110" height="40" rx="8" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="214" text-anchor="middle" font-size="12" fill="#334155">磁盘</text>
+    <rect x="180" y="190" width="150" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="255" y="214" text-anchor="middle" font-size="12" fill="#0f6b6c">内核读缓冲</text>
+    <rect x="580" y="190" width="160" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="660" y="214" text-anchor="middle" font-size="12" fill="#1e40af">网卡</text>
+    <path d="M132 210 H176" stroke="#0f172a" stroke-width="2" marker-end="url(#zc)"/>
+    <path d="M332 210 H576" stroke="#147f80" stroke-width="2" marker-end="url(#zc2)"/>
+    <text x="454" y="204" text-anchor="middle" font-size="11" fill="#0f6b6c">内核内部（无用户空间拷贝）</text>
+    <text x="20" y="268" font-size="12" fill="#53676d">用户缓冲区被跳过，数据不再往返于用户态与内核态</text>
+    <defs>
+      <marker id="zc" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="zc2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 6-3：传统 read/write 与 sendfile 的数据路径。传统方式数据要经过“内核→用户→内核”的往返拷贝，且伴随 4 次上下文切换；sendfile 让数据在内核内部直通网卡，省掉用户缓冲区这一环。FlatBuffers / Cap'n Proto 更进一步，把“可直接按偏移量访问”的内存布局作为序列化格式。</figcaption>
+</figure>
+
 <h3>FlatBuffers 与 Cap'n Proto</h3>
 
 <p>Google 的 FlatBuffers 和 Cap'n Proto 将零拷贝的思想推到了极致。它们不对数据进行解码，而是设计了一种内存布局，使得数据在<strong>序列化后的字节流中可以直接通过偏移量访问</strong>，无需额外的反序列化步骤：</p>
@@ -286,13 +412,48 @@ Vec3 pos = monster->pos();       // 直接映射到内存中的结构体</code><
 
 <p>序列化是分布式系统中"最后一公里"的关键环节。理解了不同序列化格式的取舍，你就能在吞吐量、延迟、可维护性和演化灵活性之间找到最适合自己场景的平衡点。下一章我们将站得更高一点，学习分布式系统中的<strong>经典设计模式</strong>——服务发现、负载均衡、熔断器和限流等核心实践。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Google, <em>Protocol Buffers — Encoding</em>（Varint / ZigZag / 字段标签的官方说明），<a href="https://protobuf.dev/programming-guides/encoding/">protobuf.dev/programming-guides/encoding</a>。</li>
+  <li>Google, <em>Protocol Buffers — Proto3 Language Guide</em>（字段编号与 <code>reserved</code> 规则），<a href="https://protobuf.dev/programming-guides/proto3/">protobuf.dev/programming-guides/proto3</a>。</li>
+  <li>Apache Software Foundation, <em>Apache Avro Specification</em>（写/读 Schema 分离与 Schema Resolution），<a href="https://avro.apache.org/docs/1.11.1/specification/">avro.apache.org/docs</a>。</li>
+  <li>Google, <em>FlatBuffers Documentation</em>（零拷贝、无需反序列化的内存布局），<a href="https://flatbuffers.dev/">flatbuffers.dev</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="05.html">&#x2190; 上一章</a>
             <a href="index.html">&#x1F4D6; 返回目录</a>
             <a href="07.html">下一章 &#x2192;</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('varStatus');
+  var btns = document.querySelectorAll('.control-row button[data-v]');
+  function varint(n) {
+    var bytes = [];
+    do {
+      var b = n % 128;
+      n = Math.floor(n / 128);
+      if (n > 0) b += 128;
+      bytes.push(b);
+    } while (n > 0);
+    return bytes;
+  }
+  function hex(b) { return '0x' + b.toString(16).toUpperCase().padStart(2, '0'); }
+  function show(n) {
+    var bs = varint(n);
+    el.textContent = n + ' → [' + bs.map(hex).join(', ') + ']（' + bs.length + ' 字节）';
+  }
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      show(+b.getAttribute('data-v'));
+    };
+  });
+})();
+</script>
 </body>
 </html>
