@@ -3,13 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第11章 服务网格</title>
+    <title>第11章 服务网格 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .math-equation { margin: 1.4rem 0; border-block: 1px solid #e2eae6; padding: .4rem 0; }
+        .math-scroll { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+        .math-scroll:focus-visible { outline: 3px solid #147f80; outline-offset: 2px; }
+        .math-scroll math[display="block"] { width: max-content; min-width: 100%; font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .mesh-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -22,7 +54,7 @@
             <li><a href="08.html">第8章 RPC远程过程调用</a></li>
             <li><a href="09.html">第9章 消息队列与事件驱动</a></li>
             <li><a href="10.html">第10章 P2P与Gossip协议</a></li>
-            <li><a href="11.html" class="active">第11章 服务网格</a></li>
+            <li><a href="11.html" class="active" aria-current="page">第11章 服务网格</a></li>
             <li><a href="12.html">第12章 网络协议栈深度</a></li>
             <li><a href="13.html">第13章 组通信与广播</a></li>
             <li><a href="14.html">第14章 2026通信前沿</a></li>
@@ -42,14 +74,19 @@
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
     </div>
-    <div class="main-content">
-        <h2>第11章 服务网格</h2>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>服务网格：把通信基础设施从应用里抽出来</h1>
+    <p class="dek">理解 Control Plane 与 Data Plane 的分工、Sidecar 注入与流量劫持、Istio 组件与 xDS 协议、mTLS 零信任，以及在规模下网格自身的代价。</p>
+</header>
 
         <p>微服务架构发展到一定规模后，你会意识到一个尴尬的事实：真正搞垮系统的往往不是业务逻辑，而是服务间通信的那些"基础设施"问题——服务发现、负载均衡、熔断、重试、监控、认证。每个微服务都要把这些功能以库的形式集成进来。用 Java 就是 Spring Cloud全家桶，用 Go 就得手写中间件中间件。升级库版本？抱歉，你得改代码、重新部署。</p>
 
         <p>服务网格（Service Mesh）的思想是：把这些"通信基础设施"从应用程序里抽出来，放到一个独立的代理层中。你的服务只负责业务逻辑，剩下的交给网格。这听起来简单，但实现起来牵一发而动全身。这一章我们深度剖析 Istio/Envoy 的工作方式，然后回答那个关键问题：你到底需不需要服务网格。</p>
 
-        <h3>5.1 服务网格架构</h3>
+        <h2>11.1 服务网格架构</h2>
 
         <p>服务网格的架构可以用一个简单公式概括：<strong>Control Plane + Data Plane</strong>。</p>
 
@@ -57,6 +94,36 @@
           <li><strong>Data Plane</strong>：由一组轻量级的网络代理（通常是 Envoy）组成。每个服务的每个实例旁边都运行一个代理（Sidecar 模式），所有进出流量都经过这个代理。代理负责负载均衡、健康检查、流量路由、TLS 终止、指标收集等。</li>
           <li><strong>Control Plane</strong>：管理这些代理的配置和策略。它负责服务发现、证书管理、访问控制策略下发、遥测数据汇聚。Control Plane 本身不处理请求，只配置 Data Plane。</li>
         </ul>
+
+<figure>
+  <svg viewBox="0 0 760 350" role="img" aria-labelledby="fig-sm1-title fig-sm1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>服务网格的控制面与数据面</title>
+    <desc>控制面向数据面下发 xDS 配置而不处理业务流量；数据面由每个 Pod 旁的 Envoy Sidecar 组成，业务流量经 Sidecar 转发。</desc>
+    <rect width="760" height="350" rx="16" fill="#f7fbf9"/>
+    <rect x="130" y="28" width="500" height="66" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+    <text x="380" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Control Plane · Pilot / Citadel / Galley</text>
+    <text x="380" y="78" text-anchor="middle" font-size="11" fill="#53676d">只下发配置（xDS），不承载业务流量</text>
+    <rect x="50" y="150" width="290" height="150" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+    <text x="195" y="174" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">业务服务 A · Pod</text>
+    <rect x="80" y="190" width="100" height="44" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="130" y="217" text-anchor="middle" font-size="12" fill="#1e40af">App A</text>
+    <rect x="210" y="190" width="100" height="44" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="260" y="217" text-anchor="middle" font-size="12" fill="#0f6b6c">Envoy</text>
+    <rect x="420" y="150" width="290" height="150" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+    <text x="565" y="174" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">业务服务 B · Pod</text>
+    <rect x="450" y="190" width="100" height="44" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="500" y="217" text-anchor="middle" font-size="12" fill="#0f6b6c">Envoy</text>
+    <rect x="580" y="190" width="100" height="44" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="630" y="217" text-anchor="middle" font-size="12" fill="#1e40af">App B</text>
+    <path d="M195 96 V148 M565 96 V148" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#g1)"/>
+    <text x="380" y="124" text-anchor="middle" font-size="11" fill="#53676d">下发路由/证书/端点</text>
+    <path d="M182 212 H208" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/>
+    <path d="M312 212 H448" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/>
+    <path d="M550 212 H578" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/>
+    <text x="380" y="204" text-anchor="middle" font-size="11" fill="#0f6b6c">mTLS</text>
+    <text x="380" y="330" text-anchor="middle" font-size="12" fill="#53676d">业务容器只访问对方服务的虚拟地址，侧车代理是真正的通信执行者</text>
+    <defs>
+      <marker id="g1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 11-1：控制面与数据面的分工。控制面（Pilot/Citadel/Galley）只负责服务发现、证书与策略，通过 xDS 把配置推给每个 Sidecar，自身不处理业务请求；数据面是每 Pod 旁的 Envoy，业务流量 A→B 要经过自己的 Envoy、对方的 Envoy 两跳代理，mTLS 则建立在这两跳之间。</figcaption>
+</figure>
 
         <p>Sidecar 是怎么注入的？在 Kubernetes 里，Istio 利用<strong>Mutating Webhook Admission Controller</strong>自动修改 Pod 的 spec，在容器列表里追加 Envoy 容器。你部署的时候完全不用改代码，甚至不用意识到 Envoy 的存在。</p>
 
@@ -83,7 +150,7 @@
               ▼
           目标服务</code></pre>
 
-        <h3>5.2 Istio 深度解析</h3>
+        <h2>11.2 Istio 深度解析</h2>
 
         <p>Istio 是目前最成熟的服务网格实现。它的 Control Plane 由几个核心组件构成：</p>
 
@@ -106,11 +173,39 @@
           <li>业务容器处理请求，返回响应，经过同一路径返回。</li>
         </ol>
 
+<figure>
+  <svg viewBox="0 0 760 340" role="img" aria-labelledby="fig-sm2-title fig-sm2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>启用服务网格后一个请求的路径</title>
+    <desc>客户端应用把请求交给本侧 Envoy，经 mTLS 发到对端 Envoy，对端 Envoy 校验身份后转发给服务 B，响应沿同一路径返回。</desc>
+    <rect width="760" height="340" rx="16" fill="#f7fbf9"/>
+    <text x="110" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">App A</text>
+    <text x="300" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">Envoy A</text>
+    <text x="490" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">Envoy B</text>
+    <text x="660" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">App B</text>
+    <line x1="110" y1="50" x2="110" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <line x1="300" y1="50" x2="300" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <line x1="490" y1="50" x2="490" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <line x1="660" y1="50" x2="660" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <path d="M118 80 H292" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="205" y="72" text-anchor="middle" font-size="11" fill="#0f172a">① 请求（iptables 劫持）</text>
+    <path d="M308 118 H482" stroke="#147f80" stroke-width="2" marker-end="url(#g2)"/><text x="395" y="110" text-anchor="middle" font-size="11" fill="#0f6b6c">② mTLS 路由/负载均衡</text>
+    <path d="M498 156 H652" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="575" y="148" text-anchor="middle" font-size="11" fill="#0f172a">③ 鉴权后转发</text>
+    <path d="M652 200 H498" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="575" y="192" text-anchor="middle" font-size="11" fill="#0f172a">④ 响应</text>
+    <path d="M482 238 H308" stroke="#147f80" stroke-width="2" marker-end="url(#g2)"/><text x="395" y="230" text-anchor="middle" font-size="11" fill="#0f6b6c">⑤ mTLS 返回</text>
+    <path d="M292 268 H118" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="205" y="260" text-anchor="middle" font-size="11" fill="#0f172a">⑥ 响应回到 App A</text>
+    <text x="380" y="322" text-anchor="middle" font-size="12" fill="#53676d">应用代码只发一个普通 HTTP 请求；TLS、路由、重试、指标全在 Sidecar 完成</text>
+    <defs>
+      <marker id="g1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="g2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 11-2：启用服务网格后一个请求的完整路径。请求先被劫持到本侧 Envoy，再经 mTLS 发到对端 Envoy，对端校验 SPIFFE 身份与授权策略后才转发给服务 B；响应沿同一路径返回。图中每一步都是可观测点，也是可能出错的环节。</figcaption>
+</figure>
+
         <div class="tip">
           <p><strong>理解关键</strong>：从你的应用代码的角度看，它只是发了一个普通的 HTTP 请求到 <code>service-b:8080</code>。它不知道、也不需要知道 TLS、负载均衡、重试、指标收集这些事——Envoy 全包了。</p>
         </div>
 
-        <h3>5.3 xDS 协议</h3>
+        <h2>11.3 xDS 协议</h2>
 
         <p>Envoy 为什么能做到动态配置、无需重启？秘密在于 xDS 协议——它是一组"发现服务"（Discovery Service）的集合，每个 xDS 负责一类配置的动态下发。</p>
 
@@ -122,13 +217,33 @@
           <tr><td>EDS</td><td>Endpoint Discovery Service</td><td>实时更新集群的端点列表——哪些 Pod 是健康的、IP 是多少</td></tr>
         </table>
 
+<figure>
+  <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-sm3-title fig-sm3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>配置下发：轮询热加载与 xDS 推送</title>
+    <desc>Nginx 热加载需等待检测到配置变化再 reload，约 200ms；xDS 通过 gRPC 订阅推送，约 15ms 生效。</desc>
+    <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+    <text x="20" y="32" font-size="13" font-weight="700" fill="#0f172a">时间轴（单位 ms，数值为教学示意）</text>
+    <line x1="180" y1="70" x2="720" y2="70" stroke="#94a3b8" stroke-width="2"/><text x="80" y="75" text-anchor="middle" font-size="12" fill="#b4552f">Nginx 轮询</text>
+    <line x1="180" y1="85" x2="612" y2="85" stroke="#d97706" stroke-width="2"/>
+    <line x1="180" y1="62" x2="180" y2="93" stroke="#0f172a" stroke-width="2"/><text x="180" y="110" text-anchor="middle" font-size="11" fill="#0f172a">t=0</text>
+    <line x1="612" y1="62" x2="612" y2="93" stroke="#d97706" stroke-width="2"/><text x="612" y="110" text-anchor="middle" font-size="11" fill="#92400e">≈200ms</text>
+    <text x="400" y="132" text-anchor="middle" font-size="11" fill="#53676d">检测变化 → reload → 新 worker 接替旧 worker，期间可能打到故障实例</text>
+    <line x1="180" y1="180" x2="720" y2="180" stroke="#94a3b8" stroke-width="2"/><text x="80" y="185" text-anchor="middle" font-size="12" fill="#0f6b6c">xDS 推送</text>
+    <line x1="180" y1="195" x2="212" y2="195" stroke="#147f80" stroke-width="2"/>
+    <line x1="180" y1="172" x2="180" y2="203" stroke="#0f172a" stroke-width="2"/><text x="180" y="220" text-anchor="middle" font-size="11" fill="#0f172a">t=0</text>
+    <line x1="212" y1="172" x2="212" y2="203" stroke="#147f80" stroke-width="2"/><text x="212" y="238" text-anchor="middle" font-size="11" fill="#0f6b6c">≈15ms</text>
+    <text x="500" y="185" font-size="11" fill="#53676d">gRPC 订阅推送，无需轮询与重启</text>
+  </svg>
+  <figcaption>图 11-3：配置下发时延的两种机制。Nginx 热加载依赖检测到变化后再 reload，延迟在百毫秒量级；xDS 通过长连接订阅，控制面一变就推送，Envoy 在毫秒量级生效。图中 ms 数为本章给出的<strong>教学示意</strong>，用于比较两种机制的数量级。</figcaption>
+</figure>
+
         <p>传统做法（如 Nginx 热加载）的配置发现延迟在 200ms 级别——你改了 upstream，要等到 Nginx 检测到配置变化、reload、新 worker 接替旧 worker，这需要几百毫秒。而 xDS 通过 gRPC stream 实时推送，从配置变更到 Envoy 生效能做到 <strong>15ms 以内</strong>。差别就在于是"轮询检测变化"还是"订阅推送变化"。</p>
 
         <div class="highlight">
           <p><strong>动态配置的价值</strong>：假设你发现 Service A 有故障，要立刻把 10% 的流量切到 Service B 做灰度验证。传统方式：改 Nginx 配置 → reload → 200ms 延迟 → 这期间可能有请求打到故障实例。xDS 方式：Pilot 下发新路由 → Envoy 15ms 内切换 → 几乎无感。在微服务架构中，这 185ms 的差距可能决定了用户会不会遇到 502。</p>
         </div>
 
-        <h3>5.4 mTLS 与零信任</h3>
+        <h2>11.4 mTLS 与零信任</h2>
 
         <p>"零信任"（Zero Trust）的安全模型假设网络不可信——即使在同一个 Kubernetes 集群、同一个 VPC 内，也不能默认服务之间的通信就是安全的。每个请求都必须被认证和授权。</p>
 
@@ -163,7 +278,7 @@ spec:
 
         <p>这个策略的意思是：只有 <code>order-service</code> 的 Service Account 才能 POST 到 <code>payment-service</code> 的 <code>/api/payment/charge</code>。没有有效的 SPIFFE 证书的请求，直接在 Envoy 层被拒绝——根本到不了你的业务代码。</p>
 
-        <h3>5.5 网格的代价与选择</h3>
+        <h2>11.5 网格的代价与选择</h2>
 
         <p>服务网格不是免费的。你需要为它的能力付出明确的成本：</p>
 
@@ -174,6 +289,17 @@ spec:
           <tr><td>运维复杂度</td><td>Istio 控制面本身的运维门槛</td><td>升级 Istio 版本可能影响所有服务的通信——必须做好灰度升级方案</td></tr>
           <tr><td>排障难度</td><td>请求路径多了一层代理</td><td>一个请求从 A 到 B，现在要排查：App→Envoy→mTLS→Envoy→App，每个环节都可能出问题</td></tr>
         </table>
+
+<p>启用侧车代理后，端到端时延可以近似看成业务处理时延加上两段代理转发的额外开销：</p>
+<div class="math-equation" role="group" aria-label="侧车代理带来的额外时延">
+  <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="侧车代理额外时延公式，可横向滚动">
+    <math display="block" aria-label="端到端时延等于应用处理时延加上两倍的代理开销">
+      <mrow>
+        <msub><mi>T</mi><mtext>e2e</mtext></msub><mo>=</mo><msub><mi>T</mi><mtext>app</mtext></msub><mo>+</mo><mn>2</mn><msub><mi>T</mi><mtext>proxy</mtext></msub><mo>+</mo><msub><mi>T</mi><mtext>net</mtext></msub>
+      </mrow>
+    </math>
+  </div>
+</div>
 
         <div class="warning">
           <p><strong>踩坑故事：Envoy 资源限制导致的雪崩</strong></p>
@@ -187,15 +313,49 @@ spec:
           <li>超过 100 个服务 → 强烈推荐。手动管理通信基础设施的复杂度已经超过网格本身的复杂度。</li>
         </ul>
 
+<h3>交互：该不该引入服务网格</h3>
+<p>按服务规模切换，观察决策倾向（与上文决策框架一致）：</p>
+<div class="mesh-status" id="meshStatus" aria-live="polite">少于 20 个服务：不需要网格，用库（Hystrix / Resilience4j）即可</div>
+<div class="control-row" role="group" aria-label="服务网格决策演示">
+  <button type="button" data-mesh="small" aria-pressed="true">&lt; 20 个服务</button>
+  <button type="button" data-mesh="mid">20–100 个服务</button>
+  <button type="button" data-mesh="large">&gt; 100 个服务</button>
+</div>
+
         <p>服务网格把通信基础设施从应用代码中抽离出来，给了你一个独立于业务逻辑的"网络操作系统"。但它不是银弹——它转移了复杂度，而不是消除了复杂度。下一章我们来深挖这些代理底层依赖的网络协议——HTTP/2、QUIC、WebSocket——看看协议选择如何从根本上影响系统性能。</p>
+
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Istio 官方文档——Architecture（Pilot/Citadel、控制面与数据面），<a href="https://istio.io/latest/docs/ops/deployment/architecture/">istio.io/latest/docs/ops/deployment/architecture</a>。</li>
+  <li>Envoy Proxy 文档——xDS 协议（LDS/RDS/CDS/EDS），<a href="https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol">envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol</a>。</li>
+  <li>SPIFFE 标准（服务身份标识 <code>spiffe://</code>），<a href="https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/">spiffe.io/docs</a>。</li>
+  <li>William Morgan (Buoyant), <em>What's a Service Mesh? And Why Do I Need One?</em>, 2017（“服务网格”术语的早期论述）。</li>
+</ul>
 
         <div class="footer-nav">
             <a href="10.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="12.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('meshStatus');
+  var btns = document.querySelectorAll('.control-row button[data-mesh]');
+  var msg = {
+    small: '少于 20 个服务：不需要网格，用库（Hystrix / Resilience4j）即可',
+    mid: '20–100 个服务：可考虑；团队运维能力强、有 K8s 基础时值得引入',
+    large: '超过 100 个服务：强烈推荐；手工维护通信基础设施的复杂度已超过网格本身'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-mesh')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
