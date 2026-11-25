@@ -186,16 +186,16 @@
     <line x1="300" y1="50" x2="300" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
     <line x1="490" y1="50" x2="490" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
     <line x1="660" y1="50" x2="660" y2="300" stroke="#94a3b8" stroke-dasharray="5 4"/>
-    <path d="M118 80 H292" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="205" y="72" text-anchor="middle" font-size="11" fill="#0f172a">① 请求（iptables 劫持）</text>
-    <path d="M308 118 H482" stroke="#147f80" stroke-width="2" marker-end="url(#g2)"/><text x="395" y="110" text-anchor="middle" font-size="11" fill="#0f6b6c">② mTLS 路由/负载均衡</text>
-    <path d="M498 156 H652" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="575" y="148" text-anchor="middle" font-size="11" fill="#0f172a">③ 鉴权后转发</text>
-    <path d="M652 200 H498" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="575" y="192" text-anchor="middle" font-size="11" fill="#0f172a">④ 响应</text>
-    <path d="M482 238 H308" stroke="#147f80" stroke-width="2" marker-end="url(#g2)"/><text x="395" y="230" text-anchor="middle" font-size="11" fill="#0f6b6c">⑤ mTLS 返回</text>
-    <path d="M292 268 H118" stroke="#0f172a" stroke-width="2" marker-end="url(#g1)"/><text x="205" y="260" text-anchor="middle" font-size="11" fill="#0f172a">⑥ 响应回到 App A</text>
+    <path d="M118 80 H292" stroke="#0f172a" stroke-width="2" marker-end="url(#sm2-arrow)"/><text x="205" y="72" text-anchor="middle" font-size="11" fill="#0f172a">① 请求（iptables 劫持）</text>
+    <path d="M308 118 H482" stroke="#147f80" stroke-width="2" marker-end="url(#sm2-arrow-green)"/><text x="395" y="110" text-anchor="middle" font-size="11" fill="#0f6b6c">② mTLS 路由/负载均衡</text>
+    <path d="M498 156 H652" stroke="#0f172a" stroke-width="2" marker-end="url(#sm2-arrow)"/><text x="575" y="148" text-anchor="middle" font-size="11" fill="#0f172a">③ 鉴权后转发</text>
+    <path d="M652 200 H498" stroke="#0f172a" stroke-width="2" marker-end="url(#sm2-arrow)"/><text x="575" y="192" text-anchor="middle" font-size="11" fill="#0f172a">④ 响应</text>
+    <path d="M482 238 H308" stroke="#147f80" stroke-width="2" marker-end="url(#sm2-arrow-green)"/><text x="395" y="230" text-anchor="middle" font-size="11" fill="#0f6b6c">⑤ mTLS 返回</text>
+    <path d="M292 268 H118" stroke="#0f172a" stroke-width="2" marker-end="url(#sm2-arrow)"/><text x="205" y="260" text-anchor="middle" font-size="11" fill="#0f172a">⑥ 响应回到 App A</text>
     <text x="380" y="322" text-anchor="middle" font-size="12" fill="#53676d">应用代码只发一个普通 HTTP 请求；TLS、路由、重试、指标全在 Sidecar 完成</text>
     <defs>
-      <marker id="g1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
-      <marker id="g2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+      <marker id="sm2-arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="sm2-arrow-green" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
     </defs>
   </svg>
   <figcaption>图 11-2：启用服务网格后一个请求的完整路径。请求先被劫持到本侧 Envoy，再经 mTLS 发到对端 Envoy，对端校验 SPIFFE 身份与授权策略后才转发给服务 B；响应沿同一路径返回。图中每一步都是可观测点，也是可能出错的环节。</figcaption>

@@ -169,13 +169,13 @@
     <text x="605" y="126" text-anchor="middle" font-size="12" fill="#5b21b6">Leader · Broker 3</text>
     <text x="605" y="152" text-anchor="middle" font-size="11" fill="#5b21b6">Follower · Broker 1</text>
     <text x="605" y="176" text-anchor="middle" font-size="11" fill="#5b21b6">Follower · Broker 2</text>
-    <path d="M155 60 H605" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#r1)"/>
+    <path d="M155 60 H605" stroke="#0f172a" stroke-width="2" fill="none" marker-end="url(#mq2-arrow)"/>
     <text x="380" y="58" text-anchor="middle" font-size="12" fill="#0f172a">生产者写入 Leader（可指定 key → 分区）</text>
-    <path d="M155 232 H605" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#r2)"/>
+    <path d="M155 232 H605" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#mq2-arrow-green)"/>
     <text x="380" y="252" text-anchor="middle" font-size="12" fill="#0f6b6c">消费者从 Leader 拉取，按 offset 记录消费位置</text>
     <defs>
-      <marker id="r1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
-      <marker id="r2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
+      <marker id="mq2-arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="mq2-arrow-green" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
     </defs>
   </svg>
   <figcaption>图 9-2：Kafka 的 Topic、Partition 与副本。Partition 是可追加的不可变日志，是并行与有序的粒度单位；每个 Partition 有一个 Leader 接收读写、若干 Follower 拉取同步，ISR 就是与 Leader 保持同步的副本集合。Producer 可用 key 决定落到哪个 Partition。</figcaption>
