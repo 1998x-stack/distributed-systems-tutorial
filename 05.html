@@ -3,20 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第5章 通信基础 | 分布式系统教程</title>
+    <title>第5章 通信基础 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .lat-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>&#x1F310; 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
             <li><a href="02.html">第2章 系统模型与时间</a></li>
             <li><a href="03.html">第3章 CAP定理与取舍</a></li>
             <li><a href="04.html">第4章 一致性模型</a></li>
-            <li><a href="05.html" class="active">第5章 通信基础</a></li>
+            <li><a href="05.html" class="active" aria-current="page">第5章 通信基础</a></li>
             <li><a href="06.html">第6章 序列化与编解码</a></li>
             <li><a href="07.html">第7章 分布式系统设计模式</a></li>
             <li><a href="08.html">第8章 RPC远程过程调用</a></li>
@@ -41,8 +66,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>通信基础：延迟、TCP/UDP 与 Nagle 陷阱</h1>
+    <p class="dek">从“一台永不故障的服务器”出发，理解网络延迟的数量级、TCP 与 UDP 的取舍，以及 Nagle 算法与 Delay ACK 共同埋下的 40ms 陷阱。</p>
+</header>
 
 <h2>引言：分布式系统的基础——网络</h2>
 
@@ -106,6 +137,31 @@
     </tbody>
 </table>
 
+<figure>
+  <svg viewBox="0 0 760 360" role="img" aria-labelledby="fig-lat-title fig-lat-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>不同操作的延迟数量级（对数刻度）</title>
+    <desc>从 L1 缓存的亚纳秒到跨洲网络往返的上亿纳秒，延迟跨越九个数量级。</desc>
+    <rect width="760" height="360" rx="16" fill="#f7fbf9"/>
+    <text x="20" y="34" font-size="14" font-weight="700" fill="#0f172a">延迟量级（横条长度按 log₁₀ 缩放，并非线性比例）</text>
+    <line x1="150" y1="52" x2="150" y2="340" stroke="#cbd5e1"/>
+    <text x="140" y="79" text-anchor="end" font-size="12" fill="#334155">L1 cache</text>
+    <rect x="150" y="64" width="43" height="20" fill="#d6f1eb" stroke="#147f80"/><text x="200" y="79" font-size="11" fill="#0f6b6c">0.5 ns</text>
+    <text x="140" y="119" text-anchor="end" font-size="12" fill="#334155">分支预测失败</text>
+    <rect x="150" y="104" width="105" height="20" fill="#d6f1eb" stroke="#147f80"/><text x="262" y="119" font-size="11" fill="#0f6b6c">5 ns</text>
+    <text x="140" y="159" text-anchor="end" font-size="12" fill="#334155">L2 cache</text>
+    <rect x="150" y="144" width="114" height="20" fill="#d6f1eb" stroke="#147f80"/><text x="271" y="159" font-size="11" fill="#0f6b6c">7 ns</text>
+    <text x="140" y="199" text-anchor="end" font-size="12" fill="#334155">主存 RAM</text>
+    <rect x="150" y="184" width="186" height="20" fill="#d6f1eb" stroke="#147f80"/><text x="343" y="199" font-size="11" fill="#0f6b6c">100 ns</text>
+    <text x="140" y="239" text-anchor="end" font-size="12" fill="#334155">SSD 随机读</text>
+    <rect x="150" y="224" width="383" height="20" fill="#fef3c7" stroke="#d97706"/><text x="540" y="239" font-size="11" fill="#92400e">150 μs</text>
+    <text x="140" y="279" text-anchor="end" font-size="12" fill="#334155">同机房 RTT</text>
+    <rect x="150" y="264" width="415" height="20" fill="#dbeafe" stroke="#2563eb"/><text x="572" y="279" font-size="11" fill="#1e40af">500 μs</text>
+    <text x="140" y="319" text-anchor="end" font-size="12" fill="#334155">跨洲 RTT</text>
+    <rect x="150" y="304" width="569" height="20" fill="#dbeafe" stroke="#2563eb"/><text x="160" y="318" font-size="11" fill="#fff">150 ms（约 3 亿条 CPU 指令）</text>
+  </svg>
+  <figcaption>图 5-1：从寄存器到跨洲网络，延迟跨越约九个数量级。表中的数值取自分布式系统常用的“延迟数量级”参考（见“延伸阅读与来源”），这里用对数刻度绘制以便同屏比较：网络一栏已比缓存慢近百万倍，这就是分布式优化优先“减少消息轮数”而非“减少计算量”的原因。</figcaption>
+</figure>
+
 <div class="highlight">
     <strong>工程师的直觉：</strong>当你的分布式系统跨洲部署时，一次网络往返的时间相当于执行了 3 亿条 CPU 指令。这就是为什么分布式算法优化往往关注"减少消息轮数"而非"减少计算量"——网络通信才是真正的瓶颈。
 </div>
@@ -163,6 +219,28 @@
 
 <h3>三次握手与四次挥手</h3>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-hs-title fig-hs-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>TCP 三次握手与四次挥手</title>
+    <desc>客户端与服务器通过 SYN、SYN+ACK、ACK 建立连接，断开时需 FIN/ACK/FIN/ACK 四次挥手。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="180" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">客户端</text>
+    <text x="580" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">服务器</text>
+    <line x1="180" y1="52" x2="180" y2="270" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <line x1="580" y1="52" x2="580" y2="270" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <path d="M188 80 H572" stroke="#0f172a" stroke-width="2" marker-end="url(#hs1)"/><text x="380" y="72" text-anchor="middle" font-size="12" fill="#0f172a">SYN (seq=x)</text>
+    <path d="M572 120 H188" stroke="#147f80" stroke-width="2" marker-end="url(#hs2)"/><text x="380" y="112" text-anchor="middle" font-size="12" fill="#0f6b6c">SYN+ACK (seq=y, ack=x+1)</text>
+    <path d="M188 160 H572" stroke="#0f172a" stroke-width="2" marker-end="url(#hs1)"/><text x="380" y="152" text-anchor="middle" font-size="12" fill="#0f172a">ACK (ack=y+1)</text>
+    <text x="380" y="200" text-anchor="middle" font-size="12" fill="#53676d">连接建立需 1 RTT；叠加 TLS 握手后共 2–3 RTT 才能发业务数据</text>
+    <text x="380" y="234" text-anchor="middle" font-size="12" fill="#b4552f">断开需 4 次挥手（FIN / ACK / FIN / ACK），服务器可在第二次与第三次之间继续发数据</text>
+    <defs>
+      <marker id="hs1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="hs2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 5-2：TCP 三次握手与四次挥手。三次握手的本质是双方交换初始序列号并确认彼此可达；建立连接占用一个完整 RTT，TLS 握手叠加后一次 HTTPS 请求在发送业务数据前就要先付出 2–3 个 RTT，这就是连接复用与 QUIC 0-RTT 要解决的痛点。</figcaption>
+</figure>
+
 <pre><code>// TCP 三次握手建立连接
 客户端                         服务器
   |                              |
@@ -210,6 +288,39 @@
 
 <div class="warning">
     <strong>解决方案：</strong>对于交互式应用或延迟敏感的业务，应该禁用 Nagle 算法，即在 socket 上设置 <code>TCP_NODELAY</code> 选项。Redis 就是通过这种方式保证了微秒级的响应时间。对于批量数据传输，Nagle 算法仍然是有益的。
+</div>
+
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-nag-title fig-nag-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Nagle 算法与 Delay ACK 相互等待</title>
+    <desc>发送端因 Nagle 等待 ACK 才能发出下一小包，接收端因 Delay ACK 等待更多数据，僵局直到 40ms 超时才打破。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="180" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">发送端（Nagle）</text>
+    <text x="580" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">接收端（Delay ACK）</text>
+    <line x1="180" y1="52" x2="180" y2="252" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <line x1="580" y1="52" x2="580" y2="252" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    <path d="M188 80 H572" stroke="#0f172a" stroke-width="2" marker-end="url(#ng1)"/>
+    <text x="380" y="72" text-anchor="middle" font-size="12" fill="#0f172a">小包 1（几十字节）</text>
+    <text x="380" y="112" text-anchor="middle" font-size="12" fill="#b4552f">接收端：不急着回 ACK，等数据捎带确认</text>
+    <text x="380" y="142" text-anchor="middle" font-size="12" fill="#b4552f">发送端：小包 2 已被缓存，要等 ACK 才能发</text>
+    <text x="380" y="182" text-anchor="middle" font-size="12" fill="#0f172a">↕ 双方同时等待，形成僵局</text>
+    <path d="M572 210 H188" stroke="#147f80" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ng2)"/>
+    <text x="380" y="202" text-anchor="middle" font-size="12" fill="#0f6b6c">Delay ACK 超时（≈ 40ms），补发 ACK</text>
+    <text x="380" y="248" text-anchor="middle" font-size="12" fill="#53676d">僵局解除，但响应已推迟一个超时周期</text>
+    <defs>
+      <marker id="ng1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="ng2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 5-3：Nagle 与 Delay ACK 的相互等待。发送端遵守 Nagle 而缓存小包、等待 ACK；接收端遵守 Delay ACK 而等待更多数据一起确认。两者叠加，响应被推迟到超时周期（Linux 默认约 40ms）。设置 <code>TCP_NODELAY</code> 可让发送端立即发出小包，打破僵局。</figcaption>
+</figure>
+
+<h3>交互：Nagle + Delay ACK 的 40ms 僵局</h3>
+<p>切换选项，观察小包交互的典型首字节响应。下列数值为<strong>教学示意</strong>，用于说明本章所述 Nagle 与 Delay ACK 的互动机制，并非实测基准：</p>
+<div class="lat-status" id="nagleStatus" aria-live="polite">开启 Nagle + Delay ACK：小包等待 ACK，响应需等超时 ≈ 40ms</div>
+<div class="control-row" role="group" aria-label="Nagle 选项演示">
+  <button type="button" data-mode="nagle" aria-pressed="true">开启 Nagle</button>
+  <button type="button" data-mode="nodelay">TCP_NODELAY</button>
 </div>
 
 <h2>网络性能调优</h2>
@@ -264,13 +375,37 @@
 
 <p>网络通信是分布式系统的"血液系统"。理解了 TCP/UDP 的差异和网络延迟的本质，我们才能正确设计分布式通信协议。下一章将探讨一个所有分布式通信都必须面对的问题——<strong>序列化与编解码</strong>，即如何在节点之间高效地表达和解析数据。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Jeff Dean, <em>Latency Numbers Every Programmer Should Know</em>（延迟数量级的流传出处；本页数值为其常见整理版本，仅作数量级参考）。</li>
+  <li>J. Postel, <em>Transmission Control Protocol</em>, RFC 793, 1981，<a href="https://www.rfc-editor.org/rfc/rfc793">rfc-editor.org/rfc/rfc793</a>。</li>
+  <li>J. Nagle, <em>Congestion Control in IP/TCP Internetworks</em>, RFC 896, 1984，<a href="https://www.rfc-editor.org/rfc/rfc896">rfc-editor.org/rfc/rfc896</a>。</li>
+  <li>J. Iyengar, M. Thomson, <em>QUIC: A UDP-Based Multiplexed and Secure Transport</em>, RFC 9000, 2021，<a href="https://www.rfc-editor.org/rfc/rfc9000">rfc-editor.org/rfc/rfc9000</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="04.html">&#x2190; 上一章</a>
             <a href="index.html">&#x1F4D6; 返回目录</a>
             <a href="06.html">下一章 &#x2192;</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('nagleStatus');
+  var btns = document.querySelectorAll('.control-row button[data-mode]');
+  var msg = {
+    nagle: '开启 Nagle + Delay ACK：小包等待 ACK，响应需等超时 ≈ 40ms',
+    nodelay: 'TCP_NODELAY：小包立即发送，响应为单次往返级别（教学示意）'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-mode')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
