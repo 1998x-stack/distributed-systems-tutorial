@@ -3,16 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第1章 什么是分布式系统</title>
+    <title>第1章 什么是分布式系统 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        /* 章节内嵌样式：图示与交互控件，离线可用 */
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        table { width: 100%; border-collapse: collapse; }
+        img, svg { max-width: 100%; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .avail-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
-            <li><a href="01.html" class="active">第1章 什么是分布式系统</a></li>
+            <li><a href="01.html" class="active" aria-current="page">第1章 什么是分布式系统</a></li>
             <li><a href="02.html">第2章 系统模型与时间</a></li>
             <li><a href="03.html">第3章 CAP定理与取舍</a></li>
             <li><a href="04.html">第4章 一致性模型</a></li>
@@ -41,13 +66,19 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>什么是分布式系统：从单机到“虚拟超级计算机”</h1>
+    <p class="dek">从 Tanenbaum 的定义出发，理解并发、无全局时钟与独立故障三大特征，认识透明性原则，并拆解 Peter Deutsch 的八条谬误。</p>
+</header>
 
         <h2>引言：为什么需要分布式系统</h2>
         <p>大家好，我是你们的讲师。今天我们要开启一个宏大的旅程——分布式系统。在正式开始之前，我想先问一个问题：你有没有想过，为什么我们今天能随时随地刷短视频、点外卖、视频通话？这一切的背后，都是分布式系统在默默支撑。</p>
         <p>早在二十年前，绝大多数应用还跑在单台服务器上。一台机器搞定所有事情，简单、直接，就像一个人开个小卖部。但随着用户从几百涨到几千万，数据从几十MB变成几百TB，单机模式就彻底撑不住了。这不仅仅是硬件不够快的问题——单点故障、垂直扩展的天花板、地理位置带来的延迟……每一个都是单机架构绕不过去的坎。</p>
-        <p>于是，分布式系统应运而生：把一群廉价、普通的计算机构成一台"虚拟超级计算机"。听着很美好，但这条路远比你想象的曲折。2012年一家知名社交网站因为一个数据库主从复制延迟导致用户看到"已删除"的消息重新出现——当天股价下跌超过5%。这就是分布式系统，它让软件工程从"确定性"走进了"概率性"的世界。</p>
+        <p>于是,分布式系统应运而生:把一群廉价、普通的计算机构成一台"虚拟超级计算机"。听着很美好,但这条路远比你想象的曲折。现实中，一次复制延迟就可能让用户看到“已删除”的消息重新出现，一次网络分区就可能让两个数据中心对同一笔订单产生不同判断。这就是分布式系统，它让软件工程从“确定性”走进了“概率性”的世界。</p>
 
         <h2>分布式系统的定义与核心特征</h2>
         <p>计算机科学家 Andrew Tanenbaum 给过一个经典定义：<strong>分布式系统是一组独立的计算机，对用户而言看起来像是一台单一计算机</strong>。这句话听起来简单，但背后藏着三个最核心的特征，也是所有分布式系统头痛的根源。</p>
@@ -59,10 +90,38 @@
         <p>在单机上，你可以相信系统时钟。但在分布式系统里，每台机器都有自己的时钟，而不同机器的时钟永远不可能完全同步。你说"事件A发生在事件B之前"——抱歉，另一台机器可能有不同的看法。Lamport 老爷子就是被这个问题逼出了"逻辑时钟"的概念，我们会在下一章深入讨论。</p>
 
         <h3>独立故障</h3>
-        <p>单机系统要么正常工作，要么彻底宕机。但在分布式系统里，部分节点可能挂了，部分节点还在跑，网络可能断断续续，磁盘可能越来越慢。这种"部分失败"的状态是最难处理的——你的代码必须优雅地应对各种故障组合。</p>
+        <p>单机系统要么正常工作,要么彻底宕机。但在分布式系统里,部分节点可能挂了,部分节点还在跑,网络可能断断续续,磁盘可能越来越慢。这种"部分失败"的状态是最难处理的--你的代码必须优雅地应对各种故障组合。</p>
+
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-ds1-title fig-ds1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>分布式系统中的部分失败</title>
+    <desc>同一个集群里，健康节点、降级节点与宕机节点可以同时存在，对外却仍需表现为一个可靠系统。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <circle cx="120" cy="130" r="42" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="120" y="136" text-anchor="middle" font-size="14" fill="#0f6b6c">健康</text>
+    <circle cx="270" cy="130" r="42" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="270" y="129" text-anchor="middle" font-size="13" fill="#92400e">降级</text><text x="270" y="146" text-anchor="middle" font-size="11" fill="#92400e">慢/丢包</text>
+    <circle cx="420" cy="130" r="42" fill="#fbdada" stroke="#d06d4d" stroke-width="2" stroke-dasharray="5 4"/><text x="420" y="136" text-anchor="middle" font-size="14" fill="#b4552f">宕机</text>
+    <circle cx="570" cy="130" r="42" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="570" y="136" text-anchor="middle" font-size="14" fill="#0f6b6c">健康</text>
+    <line x1="162" y1="130" x2="228" y2="130" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="312" y1="130" x2="378" y2="130" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>
+    <line x1="462" y1="130" x2="528" y2="130" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>
+    <text x="380" y="50" text-anchor="middle" font-size="14" fill="#0f172a">失败是部分的：单个节点/链路的状态彼此独立</text>
+    <text x="380" y="235" text-anchor="middle" font-size="13" fill="#53676d">难点：如何用这些不可靠的部件，对外构造出一台“看起来可靠”的计算机</text>
+  </svg>
+  <figcaption>图 1-1：部分失败是分布式系统的常态。与单机“非生即死”不同，节点可以处在健康、降级、宕机的任一状态，链路可以时通时断；软件层的全部工作就是把这些独立故障掩盖起来，对外给出一致的行为。</figcaption>
+</figure>
 
         <div class="highlight">
             <strong>一句话总结：</strong>分布式系统 = 一群不可靠的计算机 + 一个让它们看起来可靠的软件层。难点在于：如何用不可靠的部件构造出可靠的系统。
+        </div>
+
+        <h3>交互：串联节点的可用性放大</h3>
+        <p>假设每个节点可用率都是 99%（p=0.99），且故障相互独立；一条请求必须经过 n 个节点串联才能完成，则端到端可用率约为 p<sup>n</sup>——节点越多，整体越不可用。以下数值为<strong>教学示意</strong>，用于体会数量级，并非实测指标。</p>
+        <div class="avail-status" id="availStatus" aria-live="polite">n=3 · 端到端可用率 = 0.99³ ≈ 97.0%</div>
+        <div class="control-row" role="group" aria-label="串联节点数演示">
+          <button type="button" data-n="1">n=1</button>
+          <button type="button" data-n="3" aria-pressed="true">n=3</button>
+          <button type="button" data-n="5">n=5</button>
+          <button type="button" data-n="10">n=10</button>
         </div>
 
         <h2>集中式 vs 分布式系统</h2>
@@ -104,6 +163,37 @@
                 <td>复杂，需要自动化工具</td>
             </tr>
         </table>
+
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-ds2-title fig-ds2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>集中式与分布式的拓扑对比</title>
+    <desc>左侧为单台主机承担全部负载，右侧为多节点集群经负载均衡对外提供服务。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="185" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">集中式</text>
+    <text x="565" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">分布式</text>
+    <line x1="370" y1="60" x2="370" y2="300" stroke="#e2e8f0" stroke-width="2"/>
+    <circle cx="80" cy="120" r="20" fill="#e2e8f0"/><text x="80" y="125" text-anchor="middle" font-size="11" fill="#334155">用户</text>
+    <path d="M100 120 H175" stroke="#0f172a" stroke-width="2" marker-end="url(#a1)"/>
+    <rect x="175" y="85" width="130" height="90" rx="12" fill="#fbdada" stroke="#d06d4d" stroke-width="2"/>
+    <text x="240" y="125" text-anchor="middle" font-size="13" fill="#b4552f">单台主机</text>
+    <text x="240" y="147" text-anchor="middle" font-size="11" fill="#b4552f">单点故障</text>
+    <circle cx="440" cy="120" r="20" fill="#e2e8f0"/><text x="440" y="125" text-anchor="middle" font-size="11" fill="#334155">用户</text>
+    <path d="M460 120 H520" stroke="#0f172a" stroke-width="2" marker-end="url(#a1)"/>
+    <rect x="520" y="95" width="70" height="50" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="555" y="125" text-anchor="middle" font-size="11" fill="#1e40af">负载均衡</text>
+    <path d="M590 120 H635" stroke="#147f80" stroke-width="2" marker-end="url(#a2)"/>
+    <rect x="645" y="72" width="90" height="30" rx="8" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="690" y="92" text-anchor="middle" font-size="11" fill="#0f6b6c">节点 A</text>
+    <rect x="645" y="108" width="90" height="30" rx="8" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="690" y="128" text-anchor="middle" font-size="11" fill="#0f6b6c">节点 B</text>
+    <rect x="645" y="144" width="90" height="30" rx="8" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="690" y="164" text-anchor="middle" font-size="11" fill="#0f6b6c">节点 C</text>
+    <text x="380" y="255" text-anchor="middle" font-size="13" fill="#53676d">分布式用“复杂性”换来“扩展性 + 容错性”</text>
+    <defs>
+      <marker id="a1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 1-2：集中式把全部负载压在单台主机上，扩容只能垂直升级，且单点故障即全局不可用；分布式则通过负载均衡把请求摊到多个节点，可水平扩容、允许部分节点失效，代价是引入了一致性、协调与运维复杂度。</figcaption>
+</figure>
+
         <p>这张表揭示了一个核心 trade-off：<strong>分布式系统用"复杂性"换来了"扩展性"和"容错性"</strong>。你写十年代码，最终会发现大部分架构决策都是在做类似的交换。</p>
 
         <h2>透明性原则</h2>
@@ -260,13 +350,37 @@
 
         <p>以上就是第一章的全部内容。我们从"为什么需要分布式系统"出发，理解了它的定义和三大核心特征，对比了集中式和分布式架构的优劣，认识了ANSA的8种透明性原则，还拆解了那8条让人又爱又恨的谬误，最后浏览了现实中的四种分布式系统形态。下一章我们将进入更基础也更重要的话题——<strong>系统模型与时间</strong>，这是理解所有一致性算法和共识协议的前提。我们下次见！</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Andrew S. Tanenbaum, Maarten van Steen, <em>Distributed Systems: Principles and Paradigms</em>——“一组独立计算机对用户看似一台单一计算机”的定义与本书三大特征。</li>
+  <li>Peter Deutsch et al., <em>The Eight Fallacies of Distributed Computing</em>, Sun Microsystems, 1994/1997，<a href="https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing">fallacies_of_distributed_computing</a>。</li>
+  <li>ISO/IEC 10746（RM-ODP）关于访问、位置、迁移、复制、并发、故障等透明性的定义，<a href="https://www.iso.org/standard/20697.html">iso.org/standard/20697.html</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="javascript:void(0)">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="02.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('availStatus');
+  var btns = document.querySelectorAll('.control-row button[data-n]');
+  var sup = {1:'¹', 3:'³', 5:'⁵', 10:'¹⁰'};
+  function update(n) {
+    var q = (Math.pow(0.99, n) * 100).toFixed(1);
+    el.textContent = 'n=' + n + ' · 端到端可用率 = 0.99' + (sup[n] || n) + ' ≈ ' + q + '%';
+  }
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      update(+b.getAttribute('data-n'));
+    };
+  });
+})();
+</script>
 </body>
 </html>
