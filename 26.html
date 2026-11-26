@@ -3,13 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第26章 AI训练基础设施</title>
+    <title>第26章 AI训练基础设施 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -37,13 +59,19 @@
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
             <li><a href="24.html">第24章 可观测性</a></li>
             <li><a href="25.html">第25章 调试与压测</a></li>
-            <li><a href="26.html" class="active">第26章 AI训练基础设施</a></li>
+            <li><a href="26.html" class="active" aria-current="page">第26章 AI训练基础设施</a></li>
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第26章 AI训练基础设施</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+<article>
+
+<header class="article-header">
+    <h1>AI训练基础设施：当万卡集群变成一台超级计算机</h1>
+    <p class="dek">训练千亿参数模型的瓶颈不是算法，而是物理。本章拆解万卡集群的计算、网络、存储、供电、散热五个耦合维度，讲清 RDMA 内核旁路与 InfiniBand / RoCE v2 的取舍、NCCL 集合通信原语与 Ring/Tree 算法，最后看网络拓扑、电力约束与跨站点全局调度。</p>
+</header>
 
         <p>大家好。如果你问我，2026年训练一个千亿参数模型，最难的瓶颈是什么？很多人会说是算法——新的注意力机制、更深的网络结构。但真正在一线做大规模分布式训练的人会告诉你：<strong>瓶颈不是算法，是物理</strong>。</p>
 
@@ -97,6 +125,38 @@
         <p>分布式训练的通信模式极其特殊：<strong>不需要远程读文件，但需要在GPU之间以微秒级延迟搬运几十GB的梯度数据</strong>。传统的TCP/IP协议栈走不通——内核态的数据拷贝和上下文切换会把延迟推到毫秒级，完全无法接受。</p>
 
         <p>解决方案是RDMA（Remote Direct Memory Access）——<strong>内核旁路（Kernel Bypass）</strong>技术。RDMA允许数据直接从一台机器的GPU显存传到另一台机器的GPU显存，完全绕过CPU和操作系统内核。延迟从毫秒降到微秒，带宽利用率从40%提升到95%以上。</p>
+
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-rdma-title fig-rdma-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>RDMA 内核旁路与传统 TCP/IP 数据通路的对比</title>
+    <desc>左侧传统路径需经 CPU、内核协议栈与内存拷贝；右侧 RDMA 让数据从 GPU 显存直接写入网卡，绕过 CPU 与内核。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="185" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#b4552f">传统 TCP/IP</text>
+    <text x="565" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">RDMA（内核旁路）</text>
+    <line x1="370" y1="52" x2="370" y2="300" stroke="#e2e8f0" stroke-width="2"/>
+    <g font-size="12" text-anchor="middle">
+      <rect x="60" y="70" width="250" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="185" y="95" fill="#1e40af">GPU 显存</text>
+      <rect x="60" y="130" width="250" height="40" rx="10" fill="#fbdada" stroke="#d06d4d" stroke-width="2"/><text x="185" y="155" fill="#b4552f">CPU 拷贝 + 上下文切换</text>
+      <rect x="60" y="190" width="250" height="40" rx="10" fill="#fbdada" stroke="#d06d4d" stroke-width="2"/><text x="185" y="215" fill="#b4552f">内核协议栈（TCP/IP）</text>
+      <rect x="60" y="250" width="250" height="40" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><text x="185" y="275" fill="#334155">网卡</text>
+      <rect x="450" y="70" width="250" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="575" y="95" fill="#1e40af">GPU 显存</text>
+      <rect x="450" y="250" width="250" height="40" rx="10" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="575" y="275" fill="#0f6b6c">网卡（RDMA NIC）</text>
+    </g>
+    <path d="M185 110 V128" stroke="#64748b" stroke-width="2" marker-end="url(#rdma-ar)"/>
+    <path d="M185 170 V188" stroke="#64748b" stroke-width="2" marker-end="url(#rdma-ar)"/>
+    <path d="M185 230 V248" stroke="#64748b" stroke-width="2" marker-end="url(#rdma-ar)"/>
+    <text x="185" y="240" text-anchor="middle" font-size="10" fill="#94a3b8" dy="-92">逐层拷贝</text>
+    <path d="M575 110 V248" stroke="#147f80" stroke-width="3" marker-end="url(#rdma-ar2)"/>
+    <text x="655" y="170" font-size="11" fill="#0f6b6c">直接搬运</text>
+    <text x="185" y="312" text-anchor="middle" font-size="11" fill="#b4552f">延迟：毫秒级</text>
+    <text x="575" y="312" text-anchor="middle" font-size="11" fill="#0f6b6c">延迟：微秒级</text>
+    <defs>
+      <marker id="rdma-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#64748b"/></marker>
+      <marker id="rdma-ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 26-1：传统 TCP/IP 路径需要数据在 GPU 显存、系统内存与内核缓冲区之间反复拷贝，并经历上下文切换；RDMA 让数据从 GPU 显存直接落到 RDMA 网卡，绕过 CPU 与内核，将延迟从毫秒压到微秒。</figcaption>
+</figure>
 
         <h3>InfiniBand vs RoCE v2</h3>
 
@@ -274,12 +334,21 @@ export NCCL_TREE_THRESHOLD=1048576</code></pre>
 
         <p>好了，我们从数据中心内部的万卡集群聊到了跨站点的网络调度。下一章我们换个视角，去看看分布式系统的另一个前沿——<strong>边缘计算与IoT</strong>，计算从云端走向万物互联的世界。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>NVIDIA, <em>NCCL (NVIDIA Collective Communications Library)</em>：集合通信原语、Ring/Tree 算法与调优环境变量，<a href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/">docs.nvidia.com/deeplearning/nccl</a>。</li>
+  <li>InfiniBand Trade Association：IB / RoCE 规范与 NDR 400Gbps / XDR 800Gbps 速率定义，<a href="https://www.infinibandta.org/">infinibandta.org</a>。</li>
+  <li>NVIDIA, <em>GPUDirect RDMA</em>：GPU 显存与网卡/RDMA 直接交互的技术说明，<a href="https://docs.nvidia.com/cuda/gpudirect-rdma/">docs.nvidia.com/cuda/gpudirect-rdma</a>。</li>
+  <li>Rajkumar Buyya 等关于 Fat-Tree、Dragonfly、3D Torus 等数据中心网络拓扑的比较（本章拓扑特性描述基于上述公开网络架构文献）。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="25.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="27.html">下一章 →</a>
         </div>
-    </div>
+</article>
+    </main>
 </div>
 </div>
 </body>
