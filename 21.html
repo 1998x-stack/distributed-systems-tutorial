@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第21章 模型与流水线并行</title>
+    <title>第21章 模型与流水线并行 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -32,7 +58,7 @@
             <li><a href="18.html">第18章 Paxos与BFT</a></li>
             <li><a href="19.html">第19章 并行计算模型</a></li>
             <li><a href="20.html">第20章 数据并行</a></li>
-            <li><a href="21.html" class="active">第21章 模型与流水线并行</a></li>
+            <li><a href="21.html" class="active" aria-current="page">第21章 模型与流水线并行</a></li>
             <li><a href="22.html">第22章 分布式训练实战</a></li>
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
             <li><a href="24.html">第24章 可观测性</a></li>
@@ -41,9 +67,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第21章 模型与流水线并行</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>模型与流水线并行：把模型切开训练</h1>
+    <p class="dek">当单卡装不下模型，数据并行就失效了。本章拆解“横着切”的张量并行、 “竖着切”的流水线并行与流水线气泡，以及把两者与数据并行叠起来的 3D 并行布局。</p>
+</header>
 
         <p>2018年，Google发布了BERT-Large，3.4亿参数——一块16GB的GPU勉强装得下。2020年，GPT-3横空出世，1750亿参数——需要350块A100 80GB才能把参数全部载入显存。而到了2024-2025年，万亿参数级别的MoE模型已经不再罕见。一个冷峻的事实摆在面前：<strong>你的模型太大了，单卡放不下了</strong>。</p>
 
@@ -98,6 +129,41 @@
             <strong>关键优化：</strong>Megatron-LM在每个Transformer层只做两次AllReduce（一次在列并行输出，一次在行并行输出），而不是每步都通信。这使得张量并行在节点内（通过NVLink）的效率非常高。实际训练中，8卡A100节点内使用张量并行几乎不产生额外开销。
         </div>
 
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-mp1-title fig-mp1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>列并行与行并行</title>
+    <desc>列并行把权重矩阵按列切成 W₁、W₂，两块 GPU 各自算出部分输出后拼接；行并行把权重矩阵按行切成上下两块，输入也相应切开，各自算部分和后再求和。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">张量并行：列切与行切</text>
+    <text x="40" y="62" font-size="12" font-weight="700" fill="#1e40af">列并行（Column）</text>
+    <rect x="40" y="76" width="90" height="50" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="85" y="106" text-anchor="middle" font-size="12" fill="#1e40af">X</text>
+    <rect x="160" y="76" width="70" height="50" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="195" y="106" text-anchor="middle" font-size="12" fill="#0f6b6c">W₁</text>
+    <rect x="250" y="76" width="70" height="50" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="285" y="106" text-anchor="middle" font-size="12" fill="#0f6b6c">W₂</text>
+    <path d="M130 101 H158" stroke="#0f172a" stroke-width="2" marker-end="url(#mp1a)"/>
+    <path d="M130 101 H248" stroke="#0f172a" stroke-width="2" marker-end="url(#mp1a)"/>
+    <path d="M230 112 H248" stroke="#0f172a" stroke-width="2" opacity="0"/>
+    <rect x="380" y="76" width="150" height="50" rx="6" fill="#fff" stroke="#94a3b8"/><text x="455" y="98" text-anchor="middle" font-size="11" fill="#334155">Z₁ = X·W₁</text><text x="455" y="114" text-anchor="middle" font-size="11" fill="#334155">Z₂ = X·W₂</text>
+    <path d="M320 101 H378" stroke="#0f172a" stroke-width="2" marker-end="url(#mp1a)"/>
+    <path d="M530 101 H590" stroke="#147f80" stroke-width="2" marker-end="url(#mp1b)"/>
+    <rect x="592" y="76" width="128" height="50" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="656" y="98" text-anchor="middle" font-size="11" fill="#0f6b6c">AllReduce</text><text x="656" y="114" text-anchor="middle" font-size="11" fill="#0f6b6c">拼接 ⊕</text>
+    <line x1="40" y1="150" x2="720" y2="150" stroke="#e2e8f0"/>
+    <text x="40" y="182" font-size="12" font-weight="700" fill="#0f6b6c">行并行（Row）</text>
+    <rect x="40" y="196" width="90" height="50" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="85" y="226" text-anchor="middle" font-size="11" fill="#1e40af">X₁ / X₂</text>
+    <rect x="160" y="196" width="70" height="50" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="195" y="226" text-anchor="middle" font-size="12" fill="#0f6b6c">W₁</text>
+    <path d="M130 221 H158" stroke="#0f172a" stroke-width="2" marker-end="url(#mp1a)"/>
+    <rect x="380" y="196" width="150" height="50" rx="6" fill="#fff" stroke="#94a3b8"/><text x="455" y="218" text-anchor="middle" font-size="11" fill="#334155">Z₁ = X₁·W₁</text><text x="455" y="234" text-anchor="middle" font-size="11" fill="#334155">Z₂ = X₂·W₂</text>
+    <path d="M230 221 H378" stroke="#0f172a" stroke-width="2" marker-end="url(#mp1a)"/>
+    <path d="M530 221 H590" stroke="#147f80" stroke-width="2" marker-end="url(#mp1b)"/>
+    <rect x="592" y="196" width="128" height="50" rx="6" fill="#d6f1eb" stroke="#147f80"/><text x="656" y="218" text-anchor="middle" font-size="11" fill="#0f6b6c">AllReduce</text><text x="656" y="234" text-anchor="middle" font-size="11" fill="#0f6b6c">求和 +</text>
+    <text x="380" y="292" text-anchor="middle" font-size="11" fill="#53676d">FFN 组合：列并行 → GeLU → 行并行，每层只需两次 AllReduce</text>
+    <defs>
+      <marker id="mp1a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="mp1b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 21-1：张量并行的列切与行切。列并行把 W 按列切成 W₁、W₂，各 GPU 独立算部分输出后拼接；行并行把 W 按行切成上下两块，输入也相应切开，各自算部分和后再求和。组合使用时，每层只需两处 AllReduce，通信集中在 NVLink 上。</figcaption>
+</figure>
+
         <h2>21.2 流水线并行（Pipeline Parallelism）</h2>
 
         <p>如果说张量并行是"横着切"——把一层切开，那么流水线并行就是"竖着切"——<strong>按层在模型深度方向切分</strong>。GPU 0负责1-10层，GPU 1负责11-20层，依此类推。</p>
@@ -127,6 +193,49 @@ F = 前向，B = 反向
 气泡比例 ≈ (P-1) / (M)  （P=流水线stage数，M=micro-batch数）</code></pre>
 
         <p>GPipe的气泡比例为<strong>(P-1)/M</strong>。当M远大于P时，气泡可以忽略不计。但M增大意味着需要更多显存来保存中间激活值——这是一个典型的"以空间换时间"的权衡。</p>
+
+<figure>
+  <svg viewBox="0 0 760 290" role="img" aria-labelledby="fig-mp2-title fig-mp2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>流水线气泡与 F-then-B 调度</title>
+    <desc>3 个流水线 stage 与 4 个 micro-batch 下，前面的 stage 先跑，后面的 stage 初始阶段处于等待，这些前后段的空闲区就是流水线气泡；气泡比例约为 (P-1)/M。</desc>
+    <rect width="760" height="290" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">流水线气泡：前后段都在“等对方”</text>
+    <g font-size="11" fill="#334155"><text x="30" y="86">Stage 0</text><text x="30" y="126">Stage 1</text><text x="30" y="166">Stage 2</text></g>
+    <g font-size="10" text-anchor="middle">
+      <rect x="90" y="70" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="109" y="86" fill="#1e40af">F1</text>
+      <rect x="130" y="70" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="149" y="86" fill="#1e40af">F2</text>
+      <rect x="170" y="70" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="189" y="86" fill="#1e40af">F3</text>
+      <rect x="210" y="70" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="229" y="86" fill="#1e40af">F4</text>
+      <rect x="250" y="70" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="269" y="86" fill="#0f6b6c">B4</text>
+      <rect x="290" y="70" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="309" y="86" fill="#0f6b6c">B3</text>
+      <rect x="330" y="70" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="349" y="86" fill="#0f6b6c">B2</text>
+      <rect x="370" y="70" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="389" y="86" fill="#0f6b6c">B1</text>
+      <rect x="90" y="110" width="38" height="24" rx="4" fill="#fee2e2"/><text x="109" y="126" fill="#b91c1c">空</text>
+      <rect x="130" y="110" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="149" y="126" fill="#1e40af">F1</text>
+      <rect x="170" y="110" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="189" y="126" fill="#1e40af">F2</text>
+      <rect x="210" y="110" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="229" y="126" fill="#1e40af">F3</text>
+      <rect x="250" y="110" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="269" y="126" fill="#1e40af">F4</text>
+      <rect x="290" y="110" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="309" y="126" fill="#0f6b6c">B4</text>
+      <rect x="330" y="110" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="349" y="126" fill="#0f6b6c">B3</text>
+      <rect x="370" y="110" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="389" y="126" fill="#0f6b6c">B2</text>
+      <rect x="410" y="110" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="429" y="126" fill="#0f6b6c">B1</text>
+      <rect x="90" y="150" width="38" height="24" rx="4" fill="#fee2e2"/><text x="109" y="166" fill="#b91c1c">空</text>
+      <rect x="130" y="150" width="38" height="24" rx="4" fill="#fee2e2"/><text x="149" y="166" fill="#b91c1c">空</text>
+      <rect x="170" y="150" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="189" y="166" fill="#1e40af">F1</text>
+      <rect x="210" y="150" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="229" y="166" fill="#1e40af">F2</text>
+      <rect x="250" y="150" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="269" y="166" fill="#1e40af">F3</text>
+      <rect x="290" y="150" width="38" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="309" y="166" fill="#1e40af">F4</text>
+      <rect x="330" y="150" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="349" y="166" fill="#0f6b6c">B4</text>
+      <rect x="370" y="150" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="389" y="166" fill="#0f6b6c">B3</text>
+      <rect x="410" y="150" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="429" y="166" fill="#0f6b6c">B2</text>
+      <rect x="450" y="150" width="38" height="24" rx="4" fill="#d6f1eb" stroke="#147f80"/><text x="469" y="166" fill="#0f6b6c">B1</text>
+    </g>
+    <text x="380" y="216" text-anchor="middle" font-size="11" fill="#53676d">蓝色 = 前向 F（micro-batch）· 绿色 = 反向 B · 粉色 = 气泡空闲</text>
+    <text x="380" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">气泡比例 ≈ (P - 1) / M</text>
+    <text x="380" y="266" text-anchor="middle" font-size="11" fill="#53676d">P = 流水线 stage 数，M = micro-batch 数；M 越大气泡越小，但需保存更多激活值</text>
+  </svg>
+  <figcaption>图 21-2：流水线气泡与 F-then-B 调度。前面的 stage 先跑，后面的 stage 初始阶段只能等待，这些粉色空闲区就是气泡；增加 micro-batch 数 M 能摊薄气泡，但代价是需同时保存更多 micro-batch 的激活值。1F1B 调度正是为了用交替前向/反向来缓解这一显存压力。</figcaption>
+</figure>
 
         <h2>21.3 1F1B调度：进一步减少显存</h2>
 
@@ -173,6 +282,36 @@ Stage 3:             [F1][B1][F2][B2][F3][B3][F4][B4]
     - 每组内做数据并行（DP=8），相当于batch size放大8倍
 
   总GPU = TP × PP × DP = 8 × 16 × 8 = 1024</code></pre>
+
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-mp3-title fig-mp3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>3D 并行的三个维度</title>
+    <desc>一个 8×16×8 的 GPU 网格：TP 维度在节点内用 NVLink，PP 维度用相邻 stage 的点对点传输，DP 维度用跨节点的 AllReduce。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">3D 并行：TP × PP × DP = 8 × 16 × 8 = 1024（示意网格）</text>
+    <g opacity="0.55">
+      <rect x="200" y="50" width="90" height="90" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+      <rect x="130" y="110" width="90" height="90" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+      <rect x="60" y="170" width="90" height="90" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+    </g>
+    <g fill="#dbeafe" stroke="#2563eb">
+      <rect x="60" y="170" width="30" height="30"/><rect x="90" y="170" width="30" height="30"/><rect x="120" y="170" width="30" height="30"/>
+      <rect x="60" y="200" width="30" height="30"/><rect x="90" y="200" width="30" height="30"/><rect x="120" y="200" width="30" height="30"/>
+      <rect x="60" y="230" width="30" height="30"/><rect x="90" y="230" width="30" height="30"/><rect x="120" y="230" width="30" height="30"/>
+    </g>
+    <path d="M60 275 H150" stroke="#2563eb" stroke-width="2" marker-end="url(#mp3a)"/><text x="160" y="279" font-size="11" fill="#1e40af">TP=8（列）：节点内 NVLink，每层 2 次 AllReduce</text>
+    <path d="M45 170 V275" stroke="#147f80" stroke-width="2" marker-end="url(#mp3b)"/><text x="14" y="166" font-size="11" fill="#0f6b6c">PP=16（行）：相邻 stage P2P</text>
+    <path d="M230 70 L300 40" stroke="#b45309" stroke-width="2" marker-end="url(#mp3c)"/><text x="305" y="40" font-size="11" fill="#b45309">DP=8（层）：跨节点 AllReduce</text>
+    <text x="420" y="120" font-size="11" fill="#53676d">通信最密的 TP 放最快硬件（NVLink）</text>
+    <text x="420" y="142" font-size="11" fill="#53676d">PP / DP 放 InfiniBand</text>
+    <defs>
+      <marker id="mp3a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#2563eb"/></marker>
+      <marker id="mp3b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+      <marker id="mp3c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#b45309"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 21-3：3D 并行的三个维度。网格的列方向是张量并行（TP，节点内 NVLink）、行方向是流水线并行（PP，相邻 stage 点对点）、叠放的平面是数据并行（DP，跨节点 AllReduce）。总 GPU 数 = TP × PP × DP；通信越密集的维度越应放在带宽越高的硬件上。</figcaption>
+</figure>
 
         <h3>通信拓扑</h3>
 
@@ -290,6 +429,15 @@ Stage 3:             [F1][B1][F2][B2][F3][B3][F4][B4]
 但实际测量只有20-30%，因为GPipe的气泡公式是上界，实际中计算-通信重叠会掩藏一部分气泡。
 然而即使30%的浪费，也意味着每天损失的算力价值超过10万元人民币。</code></pre>
 
+<h3>交互：流水线气泡比例（M = 64）</h3>
+<p>点选流水线深度 PP，观察气泡比例 (PP-1)/M 的变化（与本节公式一致）：</p>
+<div class="gc-status" id="ppStatus" aria-live="polite">PP=8，M=64：气泡比例 ≈ 10.9%</div>
+<div class="control-row" role="group" aria-label="流水线气泡演示">
+  <button type="button" data-pp="8" aria-pressed="true">PP=8</button>
+  <button type="button" data-pp="16">PP=16</button>
+  <button type="button" data-pp="32">PP=32</button>
+</div>
+
         <p>解决方案：</p>
         <ul>
             <li>减少PP深度：从PP=32降到PP=16，同时将TP从8提升到16（节点内double TP）</li>
@@ -304,13 +452,38 @@ Stage 3:             [F1][B1][F2][B2][F3][B3][F4][B4]
 
         <p>这一章我们拆解了现代大模型训练的"三驾马车"——张量并行把一层切开、流水线并行把层切开、数据并行把数据切开。三种并行叠加的3D并行方案，是GPT-3乃至更大规模模型训练的基石。但无论是哪种并行策略，最终都要落脚到具体的工程实现上。下一章，我们将抛开理论图纸，拿起PyTorch写真正的分布式训练代码——从DDP到FSDP，从ZeRO到混合精度，把这一章和上一章的知识全部实战化。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Mohammad Shoeybi 等, <em>Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</em>, 2019, <a href="https://arxiv.org/abs/1909.08053">arXiv:1909.08053</a>——列/行并行与层内两次 AllReduce。</li>
+  <li>Yanping Huang 等, <em>GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism</em>, 2019, <a href="https://arxiv.org/abs/1811.06965">arXiv:1811.06965</a>——micro-batch 与 F-then-B 调度。</li>
+  <li>Aaron Harlap 等, <em>PipeDream: Fast and Efficient Pipeline Parallel DNN Training</em>, 2018, <a href="https://arxiv.org/abs/1806.03377">arXiv:1806.03377</a>——1F1B 调度与显存节省。</li>
+  <li>Samyam Rajbhandari 等, <em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em>, 2020, <a href="https://arxiv.org/abs/1910.02054">arXiv:1910.02054</a>——显存优化与 FSDP 基础。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="20.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="22.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('ppStatus');
+  var btns = document.querySelectorAll('.control-row button[data-pp]');
+  var msg = {
+    '8': 'PP=8，M=64：气泡比例 ≈ 10.9%（(8-1)/64）',
+    '16': 'PP=16，M=64：气泡比例 ≈ 23.4%（(16-1)/64）',
+    '32': 'PP=32，M=64：气泡比例 ≈ 48.4%（(32-1)/64）——气泡成为主要损耗'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-pp')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
