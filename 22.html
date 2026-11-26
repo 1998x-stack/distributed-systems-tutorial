@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第22章 分布式训练实战</title>
+    <title>第22章 分布式训练实战 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -33,7 +59,7 @@
             <li><a href="19.html">第19章 并行计算模型</a></li>
             <li><a href="20.html">第20章 数据并行</a></li>
             <li><a href="21.html">第21章 模型与流水线并行</a></li>
-            <li><a href="22.html" class="active">第22章 分布式训练实战</a></li>
+            <li><a href="22.html" class="active" aria-current="page">第22章 分布式训练实战</a></li>
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
             <li><a href="24.html">第24章 可观测性</a></li>
             <li><a href="25.html">第25章 调试与压测</a></li>
@@ -41,9 +67,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第22章 分布式训练实战</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>分布式训练实战：DDP、ZeRO / FSDP 与混合精度</h1>
+    <p class="dek">从理论到代码：用 PyTorch DDP 启动多卡训练、用 ZeRO/FSDP 突破显存瓶颈、用 BF16/FP16 梓取算力、用梯度累积平衡通信与计算，并附上 NCCL 死锁、OOM、通信瓶颈的排查清单。</p>
+</header>
 
         <p>前三章我们深入探讨了并行计算模型、数据并行、模型并行和流水线并行的理论。但理论是灰色的，真正的考验在于：<strong>这些知识能不能落地？</strong>当你的模型在单卡上OOM、当你发现8卡训练的加速比只有3倍、当你的NCCL报"不可预知的错误"——光懂理论是不够的。</p>
 
@@ -181,9 +212,43 @@ ZeRO-1: 每卡显存 = 16Ψ/N + 2Ψ（参数本身不切）≈ 16Ψ/N + 2Ψ
 ZeRO-3: 每卡显存 = 16Ψ/N
         当N=64时，每卡只需存0.25Ψ的模型状态</code></pre>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-dt1-title fig-dt1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>ZeRO 三阶段的分片范围</title>
+    <desc>ZeRO-1 只分片优化器状态，ZeRO-2 再分片梯度，ZeRO-3 连参数也一起分片；分片能大幅降低单卡显存，但 ZeRO-3 需要额外通信来收集参数。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">ZeRO 三阶段：分片范围逐层扩大</text>
+    <g font-size="11" fill="#334155"><text x="230" y="58" text-anchor="middle">参数 P</text><text x="400" y="58" text-anchor="middle">梯度 G</text><text x="570" y="58" text-anchor="middle">优化器状态 O</text></g>
+    <g font-size="11" fill="#0f172a"><text x="26" y="100" font-weight="700">ZeRO-1</text><text x="26" y="160" font-weight="700">ZeRO-2</text><text x="26" y="220" font-weight="700">ZeRO-3</text></g>
+    <rect x="130" y="80" width="150" height="28" rx="4" fill="#e2e8f0" stroke="#94a3b8"/><rect x="300" y="80" width="150" height="28" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+    <g><rect x="470" y="80" width="37" height="28" fill="#0ea5e9"/><rect x="507" y="80" width="37" height="28" fill="#0284c7"/><rect x="544" y="80" width="37" height="28" fill="#0ea5e9"/><rect x="581" y="80" width="37" height="28" fill="#0284c7"/></g>
+    <rect x="130" y="140" width="150" height="28" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+    <g><rect x="300" y="140" width="37" height="28" fill="#2563eb"/><rect x="337" y="140" width="37" height="28" fill="#1d4ed8"/><rect x="374" y="140" width="37" height="28" fill="#2563eb"/><rect x="411" y="140" width="37" height="28" fill="#1d4ed8"/></g>
+    <g><rect x="470" y="140" width="37" height="28" fill="#0ea5e9"/><rect x="507" y="140" width="37" height="28" fill="#0284c7"/><rect x="544" y="140" width="37" height="28" fill="#0ea5e9"/><rect x="581" y="140" width="37" height="28" fill="#0284c7"/></g>
+    <g><rect x="130" y="200" width="37" height="28" fill="#7c3aed"/><rect x="167" y="200" width="37" height="28" fill="#6d28d9"/><rect x="204" y="200" width="37" height="28" fill="#7c3aed"/><rect x="241" y="200" width="37" height="28" fill="#6d28d9"/></g>
+    <g><rect x="300" y="200" width="37" height="28" fill="#2563eb"/><rect x="337" y="200" width="37" height="28" fill="#1d4ed8"/><rect x="374" y="200" width="37" height="28" fill="#2563eb"/><rect x="411" y="200" width="37" height="28" fill="#1d4ed8"/></g>
+    <g><rect x="470" y="200" width="37" height="28" fill="#0ea5e9"/><rect x="507" y="200" width="37" height="28" fill="#0284c7"/><rect x="544" y="200" width="37" height="28" fill="#0ea5e9"/><rect x="581" y="200" width="37" height="28" fill="#0284c7"/></g>
+    <text x="655" y="100" font-size="11" fill="#0369a1">O 已分片</text>
+    <text x="655" y="160" font-size="11" fill="#1d4ed8">G + O</text>
+    <text x="655" y="220" font-size="11" fill="#6d28d9">P + G + O</text>
+    <text x="380" y="258" text-anchor="middle" font-size="11" fill="#53676d">灰色 = 完整副本（不分片）· 彩色分块 = 切分到 N 张卡上的分片</text>
+    <text x="380" y="282" text-anchor="middle" font-size="11" fill="#53676d">分片范围扩大 → 单卡显存更低，但 ZeRO-3 需额外通信收集参数</text>
+  </svg>
+  <figcaption>图 22-1：ZeRO 三阶段的分片范围。ZeRO-1 只切优化器状态，ZeRO-2 加上梯度，ZeRO-3 连参数一起切；分片越彻底，单卡显存越低，但参数收集带来的额外通信也越多。ZeRO 不改变计算图，因此不会引入模型并行的负载不均问题。</figcaption>
+</figure>
+
         <div class="highlight">
             <strong>ZeRO vs 模型并行的区别：</strong>ZeRO本质上是"内存优化"而非"计算并行"。ZeRO-3中参数被分片了，计算时要从其他GPU收集参数，这会增加通信量。但ZeRO不改变计算图——同一层的计算仍然在同一张卡上完成，因此不会引入模型并行中的负载不均问题。
         </div>
+
+<h3>交互：ZeRO 各阶段分片了什么</h3>
+<p>点选 ZeRO 阶段，观察分片范围与显存节省（与上表一致）：</p>
+<div class="gc-status" id="zeroStatus" aria-live="polite">ZeRO-1：只分片优化器状态，显存约省 4×，通信量与 DDP 相同</div>
+<div class="control-row" role="group" aria-label="ZeRO 阶段演示">
+  <button type="button" data-zero="1" aria-pressed="true">ZeRO-1</button>
+  <button type="button" data-zero="2">ZeRO-2</button>
+  <button type="button" data-zero="3">ZeRO-3</button>
+</div>
 
         <h2>22.3 FSDP（Fully Sharded Data Parallel）</h2>
 
@@ -298,6 +363,24 @@ for batch in dataloader:
             <li>BF16在训练中的精度损失通常比FP16小，且不需要Loss Scaling的调参</li>
         </ul>
 
+<figure>
+  <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-dt2-title fig-dt2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>FP32、FP16 与 BF16 的位域划分</title>
+    <desc>FP32 为 1 符号位 + 8 指数位 + 23 尾数位；FP16 为 1+5+10（范围小，需 Loss Scaling）；BF16 为 1+8+7（指数位与 FP32 相同，范围大）。</desc>
+    <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">浮点格式的位域：指数位决定范围，尾数位决定精度</text>
+    <g font-size="11" fill="#334155"><text x="140" y="80" text-anchor="end">FP32</text><text x="140" y="130" text-anchor="end">FP16</text><text x="140" y="180" text-anchor="end">BF16</text></g>
+    <rect x="150" y="66" width="14" height="22" fill="#94a3b8"/><rect x="164" y="66" width="112" height="22" fill="#2563eb"/><rect x="276" y="66" width="322" height="22" fill="#0f172a"/>
+    <text x="220" y="82" text-anchor="middle" font-size="10" fill="#fff">指数 8</text><text x="437" y="82" text-anchor="middle" font-size="10" fill="#fff">尾数 23</text><text x="604" y="80" font-size="10" fill="#53676d">符号 1</text>
+    <rect x="150" y="116" width="14" height="22" fill="#94a3b8"/><rect x="164" y="116" width="70" height="22" fill="#b45309"/><rect x="234" y="116" width="140" height="22" fill="#0f172a"/>
+    <text x="199" y="132" text-anchor="middle" font-size="10" fill="#fff">指数 5</text><text x="304" y="132" text-anchor="middle" font-size="10" fill="#fff">尾数 10</text><text x="384" y="130" font-size="10" fill="#b45309">范围小 → 需 Loss Scaling</text>
+    <rect x="150" y="166" width="14" height="22" fill="#94a3b8"/><rect x="164" y="166" width="112" height="22" fill="#2563eb"/><rect x="276" y="166" width="98" height="22" fill="#0f172a"/>
+    <text x="220" y="182" text-anchor="middle" font-size="10" fill="#fff">指数 8</text><text x="325" y="182" text-anchor="middle" font-size="10" fill="#fff">尾数 7</text><text x="384" y="180" font-size="10" fill="#1e40af">指数同 FP32 → 范围大，无需 Loss Scaling</text>
+    <text x="380" y="232" text-anchor="middle" font-size="11" fill="#53676d">A100/H100 等支持 BF16 时优先选 BF16：范围与 FP32 相同，训练更稳定</text>
+  </svg>
+  <figcaption>图 22-2：FP32、FP16 与 BF16 的位域划分。FP16 用 5 位指数，数值范围小，容易上溢/下溢，需要 Loss Scaling；BF16 用与 FP32 相同的 8 位指数，范围大但精度较低，通常无需 Loss Scaling。这也是支持 BF16 的 GPU 上优先选 BF16 的原因。</figcaption>
+</figure>
+
         <h2>22.5 梯度累积与通信频率</h2>
 
         <p>在分布式训练中，<strong>通信频率</strong>是一个关键的超参数。同步太频繁（每步都AllReduce）导致通信开销过大；同步太少（累积太多步）则梯度陈旧，收敛变差。</p>
@@ -334,6 +417,28 @@ for i, batch in enumerate(dataloader):
             outputs = model(batch)
             loss.backward()
         # 梯度累积在本地，不触发AllReduce</code></pre>
+
+<figure>
+  <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-dt3-title fig-dt3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>梯度累积与同步频率</title>
+    <desc>accumulation_steps=4 时，前 3 步用 no_sync 在本地累积梯度不通信，第 4 步才触发一次 AllReduce 并更新参数。</desc>
+    <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">梯度累积：把 4 次通信合并为 1 次</text>
+    <g font-size="11" text-anchor="middle">
+      <rect x="60" y="60" width="130" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="85" fill="#1e40af">step 1 · 前向+反向</text>
+      <rect x="200" y="60" width="130" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="265" y="85" fill="#1e40af">step 2 · 前向+反向</text>
+      <rect x="340" y="60" width="130" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="405" y="85" fill="#1e40af">step 3 · 前向+反向</text>
+      <rect x="480" y="60" width="130" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="545" y="85" fill="#1e40af">step 4 · 前向+反向</text>
+    </g>
+    <text x="260" y="130" text-anchor="middle" font-size="11" fill="#53676d">no_sync：梯度在本地累积，不触发 AllReduce</text>
+    <rect x="480" y="150" width="130" height="36" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="545" y="173" text-anchor="middle" font-size="11" fill="#0f6b6c">AllReduce + step</text>
+    <path d="M545 100 V148" stroke="#147f80" stroke-width="2" marker-end="url(#dt3a)"/>
+    <text x="380" y="212" text-anchor="middle" font-size="11" fill="#334155">有效 batch = 单卡 batch × accumulation_steps；全局 batch 再乘以数据并行 GPU 数</text>
+    <text x="380" y="236" text-anchor="middle" font-size="11" fill="#53676d">通信次数降为 1/4，但需配合学习率热身保证大 batch 收敛</text>
+    <defs><marker id="dt3a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker></defs>
+  </svg>
+  <figcaption>图 22-3：梯度累积与同步频率。设置 accumulation_steps=4 时，前 3 步用 no_sync 在本地累积梯度、不触发 AllReduce，只在第 4 步做一次梯度同步并更新参数；通信次数降为 1/4，同时有效 batch 放大 4 倍，需配合学习率热身。</figcaption>
+</figure>
 
         <div class="highlight">
             <strong>大batch模拟：</strong>假设你的单卡batch size=32，accumulation_steps=8，那么每张卡的有效batch=32×8=256。在16张GPU上，全局batch size=256×16=4096。这在数学上等价于单机batch size=4096的训练——但需要配合学习率热身（Linear Scaling Rule）来保证收敛。
@@ -397,13 +502,38 @@ for i, batch in enumerate(dataloader):
 
         <p>这一章我们完成了从理论到实践的关键一跃——用PyTorch DDP启动多卡训练、用ZeRO/FSDP突破显存瓶颈、用混合精度榨取GPU算力、用梯度累积平衡通信与计算。写到这里，分布式训练的核心技术栈已经全部铺开了。下一章，我们将把视角从"训练"拉升到"部署"——用Docker和Kubernetes把训练任务编排起来，实现真正的工程化运营。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Samyam Rajbhandari 等, <em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em>, 2020, <a href="https://arxiv.org/abs/1910.02054">arXiv:1910.02054</a>——ZeRO-1/2/3 的分片策略。</li>
+  <li>PyTorch 官方文档——Distributed Data Parallel 与 FullyShardedDataParallel（FSDP），<a href="https://pytorch.org/docs/stable/fsdp.html">pytorch.org/docs/stable/fsdp.html</a>。</li>
+  <li>PyTorch AMP 文档——autocast 与 GradScaler，<a href="https://pytorch.org/docs/stable/amp.html">pytorch.org/docs/stable/amp.html</a>。</li>
+  <li>说明：本章的显存倍数、模型规模上限、通信占比等数字为量级示意，实际取决于实现与硬件配置。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="21.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="23.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('zeroStatus');
+  var btns = document.querySelectorAll('.control-row button[data-zero]');
+  var msg = {
+    '1': 'ZeRO-1：只分片优化器状态，显存约省 4×，通信量与 DDP 相同',
+    '2': 'ZeRO-2：分片优化器状态 + 梯度，显存约省 8×，通信量与 DDP 相同',
+    '3': 'ZeRO-3：分片优化器状态 + 梯度 + 参数，显存与 GPU 数近似线性，但需额外约 1.5× 通信来收集参数'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-zero')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
