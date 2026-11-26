@@ -3,13 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第25章 调试与压测</title>
+    <title>第25章 调试与压测 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -36,15 +58,20 @@
             <li><a href="22.html">第22章 分布式训练实战</a></li>
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
             <li><a href="24.html">第24章 可观测性</a></li>
-            <li><a href="25.html" class="active">第25章 调试与压测</a></li>
+            <li><a href="25.html" class="active" aria-current="page">第25章 调试与压测</a></li>
             <li><a href="26.html">第26章 AI训练基础设施</a></li>
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+<article>
 
-        <h2>第25章 调试与压测</h2>
+<header class="article-header">
+    <h1>调试与压测：用混沌工程与形式化验证驯服非确定性</h1>
+    <p class="dek">分布式系统的 Bug 往往“偶尔出现、难以复现、一上生产就搞事”。本章从 Netflix Chaos Monkey 的起源讲到混沌工程的科学实验循环，对比 Pumba / Chaos Mesh / Litmus / Gremlin 的取舍，演示 tc netem 与 iptables 的网络故障模拟，并用 Jepsen 的线性一致性检查说明如何验证并发系统。</p>
+</header>
 
         <p>分布式系统中最让人头疼的不是技术难题本身，而是那些"偶尔出现、难以复现、一上生产就搞事"的Bug。在你本地环境一切正常，测试环境也跑通了灰度环境，结果一上线——延迟抖动、数据不一致、请求莫名其妙超时。这种时候你会深刻理解分布式系统领域的一句名言："分布式系统的Bug只会在最糟糕的时间出现。"</p>
 
@@ -70,6 +97,36 @@
         </ol>
 
         <p><strong>最小爆炸半径（Blast Radius）</strong>是混沌工程里最重要的原则。你不是把整个机房炸了，而是先从小范围开始——先干掉一个Pod、然后一个节点、再到一个可用区。每一步都确保有熔断机制可以随时中止。</p>
+
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-chaos-title fig-chaos-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>混沌工程的科学实验循环</title>
+    <desc>从定义稳态、提出假设、引入故障到观察对比，再根据结果决定中止或扩大爆炸半径，构成一个可回退的闭环。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="38" text-anchor="middle" font-size="14" fill="#0f172a">用小爆炸半径验证韧性假设</text>
+    <g font-size="12" text-anchor="middle">
+      <rect x="40" y="80" width="130" height="56" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+      <text x="105" y="105" fill="#1e40af">① 定义稳态</text><text x="105" y="123" fill="#1e40af" font-size="10">P99、成功率</text>
+      <rect x="220" y="80" width="130" height="56" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+      <text x="285" y="105" fill="#1e40af">② 提出假设</text><text x="285" y="123" fill="#1e40af" font-size="10">故障下仍达标</text>
+      <rect x="400" y="80" width="130" height="56" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="465" y="105" fill="#92400e">③ 引入故障</text><text x="465" y="123" fill="#92400e" font-size="10">小 Blast Radius</text>
+      <rect x="580" y="80" width="140" height="56" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+      <text x="650" y="105" fill="#0f6b6c">④ 观察对比</text><text x="650" y="123" fill="#0f6b6c" font-size="10">假设是否成立</text>
+    </g>
+    <path d="M172 108 H216" stroke="#64748b" stroke-width="2" marker-end="url(#chaos-ar)"/>
+    <path d="M352 108 H396" stroke="#64748b" stroke-width="2" marker-end="url(#chaos-ar)"/>
+    <path d="M532 108 H576" stroke="#64748b" stroke-width="2" marker-end="url(#chaos-ar)"/>
+    <path d="M650 138 V190 H105 V138" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#chaos-ar)"/>
+    <text x="380" y="208" text-anchor="middle" font-size="12" fill="#53676d">异常则熔断并复盘；稳态成立再扩大爆炸半径</text>
+    <circle cx="105" cy="250" r="8" fill="#fbdada" stroke="#d06d4d" stroke-width="2"/>
+    <text x="125" y="254" font-size="11" fill="#b4552f">自动终止：P0 告警触发即停机</text>
+    <defs>
+      <marker id="chaos-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#64748b"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 25-1：混沌工程不是随机搞破坏，而是一个可回退的科学实验循环——先量化“系统正常”，再假设故障下仍能维持稳态，用小爆炸半径注入故障并观察对比，任何异常都可立即熔断。</figcaption>
+</figure>
 
         <div class="tip">
             <strong>Gameday演练：</strong>混沌工程实验最好定期以"Gameday"的形式进行——一个预先计划好的、团队成员都知晓的故障演练。比如每个季度的一个周五下午，安排一个专门的窗口做混沌实验，结束后做复盘总结。这样既不会吓到值班人员，又能系统地检验系统的韧性。
@@ -201,12 +258,21 @@ iptables -F OUTPUT</code></pre>
 
         <p>这一章我们从Netflix Chaos Monkey的起源讲到了混沌工程的科学实验方法，从Pumba/Chaos Mesh等工具选型到tc/iptables的网络故障模拟，再到Jepsen形式化验证以及日常的分布式调试技巧。这些方法不会让Bug消失，但它们能让你在Bug出现时更快地定位、更自信地修复。下一章我们将进入分布式系统中一个快速发展的前沿领域——<strong>AI训练基础设施</strong>：当模型和数据集的规模大到单机完全装不下时，分布式系统的基础设施是如何支撑AI训练工作的。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Netflix, <em>Chaos Monkey</em>（生产环境随机终止实例的工具），<a href="https://netflix.github.io/chaosmonkey/">netflix.github.io/chaosmonkey</a>。</li>
+  <li><em>Principles of Chaos Engineering</em>：定义稳态、假设、小爆炸半径与自动终止的实验原则，<a href="https://principlesofchaos.org/">principlesofchaos.org</a>。</li>
+  <li>Kyle Kingsbury, <em>Jepsen — Distributed Systems Safety Research</em>：MongoDB、etcd、Redis 等系统的线性一致性分析报告，<a href="https://jepsen.io/analyses">jepsen.io/analyses</a>。</li>
+  <li>Linux 手册页 <code>tc-netem(8)</code>（延迟/丢包/乱序模拟）与 <code>iptables(8)</code>（DROP 与 REJECT 的区别），<a href="https://man7.org/linux/man-pages/man8/tc-netem.8.html">man7.org</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="24.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="26.html">下一章 →</a>
         </div>
-    </div>
+</article>
+    </main>
 </div>
 </div>
 </body>
