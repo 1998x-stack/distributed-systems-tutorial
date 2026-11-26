@@ -70,6 +70,7 @@
     </nav>
     <main class="main-content" id="content">
         <a class="skip-link" href="#content">跳转至正文</a>
+<article>
 
 <header class="article-header">
     <h1>可观测性：Metrics、Tracing 与 Logging 的协同</h1>
@@ -285,7 +286,7 @@ span.SetAttributes(
 <figure>
   <svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-obs3-title fig-obs3-desc" xmlns="http://www.w3.org/2000/svg">
     <title>标签基数与时间序列数量</title>
-    <desc>低基数标签（如方法、状态码）产生的序列可控；把 user_id、request_id 等高基数维度做成标签会让序列数量爆炸，拖埪 Prometheus 内存。</desc>
+    <desc>低基数标签（如方法、状态码）产生的序列可控；把 user_id、request_id 等高基数维度做成标签会让序列数量爆炸，拖垮 Prometheus 内存。</desc>
     <rect width="760" height="240" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">标签基数：序列数量随维度相乘而爆炸</text>
     <rect x="40" y="50" width="330" height="150" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
@@ -302,7 +303,7 @@ span.SetAttributes(
     <text x="555" y="180" text-anchor="middle" font-size="11" fill="#b91c1c">时间序列爆炸 → Prometheus OOM</text>
     <text x="380" y="224" text-anchor="middle" font-size="11" fill="#53676d">高基数维度应放进日志或 Trace，而不是指标标签</text>
   </svg>
-  <figcaption>图 24-3：标签基数与时间序列数量。Prometheus 的内存随“活跃时间序列数”增长，而序列数是各标签取值数量的乘积。把 <code>method</code>、<code>status_code</code>、<code>endpoint</code> 这类低基数维度做标签是合适的；把 <code>user_id</code>、<code>request_id</code>、<code>ip_address</code> 做成标签会让序列数爆炸，进而拖埪 Prometheus。</figcaption>
+  <figcaption>图 24-3：标签基数与时间序列数量。Prometheus 的内存随“活跃时间序列数”增长，而序列数是各标签取值数量的乘积。把 <code>method</code>、<code>status_code</code>、<code>endpoint</code> 这类低基数维度做标签是合适的；把 <code>user_id</code>、<code>request_id</code>、<code>ip_address</code> 做成标签会让序列数爆炸，进而拖垮 Prometheus。</figcaption>
 </figure>
 
         <div class="warning">
@@ -324,6 +325,7 @@ span.SetAttributes(
             <a href="index.html">📖 返回目录</a>
             <a href="25.html">下一章 →</a>
         </div>
+    </article>
     </main>
 </div>
 </div>
