@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第20章 数据并行</title>
+    <title>第20章 数据并行 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -31,7 +57,7 @@
             <li><a href="17.html">第17章 Raft共识算法</a></li>
             <li><a href="18.html">第18章 Paxos与BFT</a></li>
             <li><a href="19.html">第19章 并行计算模型</a></li>
-            <li><a href="20.html" class="active">第20章 数据并行</a></li>
+            <li><a href="20.html" class="active" aria-current="page">第20章 数据并行</a></li>
             <li><a href="21.html">第21章 模型与流水线并行</a></li>
             <li><a href="22.html">第22章 分布式训练实战</a></li>
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
@@ -41,9 +67,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第20章 数据并行</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>数据并行：梯度同步、AllReduce 与 Ring-AllReduce</h1>
+    <p class="dek">每张卡持有完整模型、处理不同数据切片，再用集合通信同步梯度。本章从“K 张卡等价于 K 倍 batch”的数学等价谈起，拆解 AllReduce、Ring-AllReduce、参数服务器与梯度压缩，以及异步带来的精度陷阱。</p>
+</header>
 
         <p>假设你有一张GPU（比如NVIDIA A100，80GB显存），想训练一个BERT-Large模型（大约3.4亿参数）。模型本身完全放得下——但你的训练数据有1TB，单卡训练一轮需要整整一周。这时候你自然会想到：<strong>能不能多搞几张卡，每张卡处理一部分数据，大家一起算？</strong></p>
 
@@ -68,6 +99,31 @@
         </div>
 
         <p>但这只是"数学上等价"。实际训练中，large batch会引入泛化性能问题——这就是为什么数据并行需要配合学习率热身（Linear Scaling Rule）、Layer-wise Adaptive Rate Scaling（LARS）等技术来弥补大batch带来的收敛困难。</p>
+
+<figure>
+  <svg viewBox="0 0 760 290" role="img" aria-labelledby="fig-dp1-title fig-dp1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>数据并行的基本结构</title>
+    <desc>K 张 GPU 各自持有完整模型副本，分别处理不同的数据切片，算出局部梯度后通过 AllReduce 求平均，使所有副本参数保持一致。</desc>
+    <rect width="760" height="290" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">数据并行：完整模型副本 + 不同数据切片 + 梯度平均</text>
+    <g>
+      <rect x="60" y="50" width="130" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="78" text-anchor="middle" font-size="11" fill="#1e40af">GPU 1</text><text x="125" y="98" text-anchor="middle" font-size="10" fill="#334155">完整模型 · 数据 D₁</text>
+      <rect x="230" y="50" width="130" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="295" y="78" text-anchor="middle" font-size="11" fill="#1e40af">GPU 2</text><text x="295" y="98" text-anchor="middle" font-size="10" fill="#334155">完整模型 · 数据 D₂</text>
+      <rect x="400" y="50" width="130" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="465" y="78" text-anchor="middle" font-size="11" fill="#1e40af">GPU 3</text><text x="465" y="98" text-anchor="middle" font-size="10" fill="#334155">完整模型 · 数据 D₃</text>
+      <rect x="570" y="50" width="130" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="635" y="78" text-anchor="middle" font-size="11" fill="#1e40af">GPU K</text><text x="635" y="98" text-anchor="middle" font-size="10" fill="#334155">完整模型 · 数据 Dₖ</text>
+    </g>
+    <path d="M125 120 V160 M295 120 V160 M465 120 V160 M635 120 V160" stroke="#64748b" stroke-width="2" marker-end="url(#dp1a)"/>
+    <rect x="160" y="170" width="440" height="46" rx="10" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="380" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">AllReduce：∇θ = (1/K) Σₖ ∇θₖ（梯度平均）</text>
+    <path d="M380 216 V250" stroke="#0f6b6c" stroke-width="2" marker-end="url(#dp1b)"/>
+    <text x="380" y="270" text-anchor="middle" font-size="11" fill="#334155">所有副本得到相同梯度 → 参数保持一致（与 K 倍大 batch 单调等价）</text>
+    <defs>
+      <marker id="dp1a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#64748b"/></marker>
+      <marker id="dp1b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 20-1：数据并行的基本结构。每张 GPU 持有完整模型副本，处理不同的 mini-batch 切片，计算局部梯度后通过 AllReduce 求平均；只要平均正确，参数更新与单机 K 倍大 batch 在数学上完全一致。这也解释了为何数据并行必须配合学习率热身等手段来应对大 batch 的泛化问题。</figcaption>
+</figure>
 
         <h2>20.2 AllReduce集合通信</h2>
 
@@ -116,6 +172,28 @@ AllGather阶段（N-1步）：
         <div class="highlight">
             <strong>Ring-AllReduce的优势：</strong>每张卡的总通信量恒定为2×(N-1)/N×D，与GPU数量N无关（当N大时趋近于2D）。这意味着Ring-AllReduce具有完美的可扩展性——加机器不会增加单卡的通信负担。相比之下，传统的"参数服务器"架构中，通信量随N线性增长。
         </div>
+
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-dp2-title fig-dp2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Ring-AllReduce 的环形拓扑</title>
+    <desc>N 张 GPU 排成逻辑环，每张卡只与相邻两张卡通信；Reduce-Scatter 与 AllGather 各需 N-1 步，单卡总通信量恒为约 2D，与 N 无关。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ring-AllReduce：只和邻居说话，通信量与 N 无关</text>
+    <circle cx="380" cy="80" r="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="380" y="86" text-anchor="middle" font-size="12" fill="#1e40af">GPU 0</text>
+    <circle cx="650" cy="180" r="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="650" y="186" text-anchor="middle" font-size="12" fill="#1e40af">GPU 1</text>
+    <circle cx="380" cy="280" r="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="380" y="286" text-anchor="middle" font-size="12" fill="#1e40af">GPU 2</text>
+    <circle cx="110" cy="180" r="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="110" y="186" text-anchor="middle" font-size="12" fill="#1e40af">GPU 3</text>
+    <path d="M415 98 Q560 120 620 150" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#dp2a)"/>
+    <path d="M650 216 Q560 250 415 265" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#dp2a)"/>
+    <path d="M345 265 Q200 250 140 216" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#dp2a)"/>
+    <path d="M110 144 Q200 120 345 95" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#dp2a)"/>
+    <text x="500" y="120" font-size="11" fill="#0f6b6c">send/recv 分块</text>
+    <text x="380" y="166" text-anchor="middle" font-size="11" fill="#334155">Reduce-Scatter（N-1 步） → AllGather（N-1 步）</text>
+    <text x="380" y="316" text-anchor="middle" font-size="11" fill="#53676d">单卡总通信量 ≈ 2D，与 N 无关——加机器不增加单卡负担</text>
+    <defs><marker id="dp2a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker></defs>
+  </svg>
+  <figcaption>图 20-2：Ring-AllReduce 的环形拓扑。所有 GPU 排成一个逻辑环，每张卡只与左右邻居交换分块数据；Reduce-Scatter 与 AllGather 各需 N-1 步。由于每步只传 1/N 的数据，单卡总通信量恒为约 2D，与 N 无关——这是它可扩展到数千卡的关键。</figcaption>
+</figure>
 
         <h3>实战经验：百度与Xiaomi的Ring-AllReduce</h3>
 
@@ -172,6 +250,33 @@ AllGather阶段（N-1步）：
 
         <p>参数服务器在稀疏模型场景（如推荐系统、广告CTR预估）中仍然占据优势——因为这些场景的特征向量极度稀疏，每个batch生效的参数只有1%-5%，使用AllReduce全量同步造成了大量无效通信。而PS架构支持<strong>键值对级别的细粒度更新</strong>，可以只同步实际更新的参数。</p>
 
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-dp3-title fig-dp3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>参数服务器的 Push 与 Pull</title>
+    <desc>Server 维护全局参数版本，Worker 拉取参数、计算梯度后再把梯度推回 Server；同步、异步与有界延迟三种模式在一致性与容错上做出权衡。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">参数服务器：中心化的 Push / Pull</text>
+    <rect x="250" y="50" width="260" height="56" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+    <text x="380" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Parameter Server</text>
+    <text x="380" y="94" text-anchor="middle" font-size="10" fill="#53676d">维护全局参数版本（支持键值对级更新）</text>
+    <rect x="70" y="180" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="145" y="211" text-anchor="middle" font-size="11" fill="#1e40af">Worker 1</text>
+    <rect x="305" y="180" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="380" y="211" text-anchor="middle" font-size="11" fill="#1e40af">Worker 2</text>
+    <rect x="540" y="180" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="615" y="211" text-anchor="middle" font-size="11" fill="#1e40af">Worker k</text>
+    <path d="M145 180 V120 Q145 106 250 100" stroke="#b45309" stroke-width="2" fill="none" marker-end="url(#dp3a)"/>
+    <path d="M380 180 V106" stroke="#b45309" stroke-width="2" marker-end="url(#dp3a)"/>
+    <path d="M615 180 V120 Q615 106 510 100" stroke="#b45309" stroke-width="2" fill="none" marker-end="url(#dp3a)"/>
+    <text x="480" y="140" font-size="11" fill="#b45309">push 梯度 ↑</text>
+    <path d="M170 116 Q300 150 350 176" stroke="#0f6b6c" stroke-width="2" fill="none" marker-end="url(#dp3b)"/>
+    <text x="150" y="150" font-size="11" fill="#0f6b6c">pull 参数 ↓</text>
+    <text x="380" y="262" text-anchor="middle" font-size="11" fill="#53676d">同步（BSP） / 异步（最快但可能过期） / SSP（最多落后 k 步）</text>
+    <defs>
+      <marker id="dp3a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#b45309"/></marker>
+      <marker id="dp3b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 20-3：参数服务器的 Push / Pull 结构。Server 维护全局参数，Worker 拉取参数、计算本地梯度后再推回；与 AllReduce 的对称环不同，PS 是中心化拓扑，因而对“键值对级别的细粒度更新”更友好，在推荐/CTR 等稀疏场景仍有优势。同步、异步、SSP 三种模式在一致性与容错上权衡。</figcaption>
+</figure>
+
         <h2>20.5 梯度压缩</h2>
 
         <p>通信是数据并行最大的瓶颈。如果能<strong>压缩梯度</strong>再传输，就能显著提升训练速度。以下是几种主流的梯度压缩技术：</p>
@@ -209,6 +314,35 @@ AllGather阶段（N-1步）：
             <strong>压缩率参考：</strong>在ResNet-50的ImageNet训练中，DGC在99%压缩率下仍能保持与全精度相当的收敛精度。但注意：极端压缩在Transformer类模型上的效果不如CNN——因为Transformer的梯度更密集，稀疏化空间更小。
         </div>
 
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-dp4-title fig-dp4-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>不同梯度压缩方式的相对通信量</title>
+    <desc>以全精度 FP32 为基准，FP16、INT8 分别降至约 50% 与 25%；Top-K 稀疏化与 DGC 可降到个位数百分比，但代价是额外的编码与误差反馈。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">梯度压缩：相对通信量（基准 FP32 = 100%，数值为教学示意）</text>
+    <g font-size="11" fill="#334155">
+      <text x="210" y="74" text-anchor="end">FP32（基准）</text><rect x="220" y="58" width="440" height="24" rx="5" fill="#475569"/><text x="672" y="76" font-size="11" fill="#334155">100%</text>
+      <text x="210" y="114" text-anchor="end">FP16</text><rect x="220" y="98" width="220" height="24" rx="5" fill="#64748b"/><text x="452" y="116" font-size="11" fill="#334155">50%</text>
+      <text x="210" y="154" text-anchor="end">INT8</text><rect x="220" y="138" width="110" height="24" rx="5" fill="#0ea5e9"/><text x="342" y="156" font-size="11" fill="#334155">25%</text>
+      <text x="210" y="194" text-anchor="end">Top-1% 稀疏化</text><rect x="220" y="178" width="30" height="24" rx="5" fill="#147f80"/><text x="262" y="196" font-size="11" fill="#334155">≈2%（示意）</text>
+      <text x="210" y="234" text-anchor="end">DGC</text><rect x="220" y="218" width="14" height="24" rx="5" fill="#0f172a"/><text x="246" y="236" font-size="11" fill="#334155">≈1%（示意）</text>
+    </g>
+    <text x="380" y="268" text-anchor="middle" font-size="11" fill="#53676d">压缩率越高，越依赖误差反馈/动量修正来保持收敛；稀疏化收益对 Transformer 不如 CNN</text>
+  </svg>
+  <figcaption>图 20-4：不同梯度压缩方式的相对通信量。以 FP32 为 100% 基准，FP16 与 INT8 是低风险的线性压缩；Top-K 稀疏化与 DGC 能把通信量降到个位数百分比，但需要额外的索引传输与误差反馈来维持收敛。稀疏化两行的百分比为<strong>教学示意</strong>，实际取决于模型与阈值。</figcaption>
+</figure>
+
+<h3>交互：梯度压缩的通信量</h3>
+<p>点选压缩方式，观察相对通信量与代价（与上图一致，数值为教学示意）：</p>
+<div class="gc-status" id="dpStatus" aria-live="polite">FP32（基准）：100% 通信量，无精度损失</div>
+<div class="control-row" role="group" aria-label="梯度压缩演示">
+  <button type="button" data-dp="fp32" aria-pressed="true">FP32</button>
+  <button type="button" data-dp="fp16">FP16</button>
+  <button type="button" data-dp="int8">INT8</button>
+  <button type="button" data-dp="topk">Top-1%</button>
+  <button type="button" data-dp="dgc">DGC</button>
+</div>
+
         <h2>20.6 踩坑：异步参数服务器的精度灾难</h2>
 
         <div class="warning">
@@ -236,13 +370,40 @@ AllGather阶段（N-1步）：
 
         <p>理解了数据并行中梯度同步的核心机制，接下来的自然问题是：<strong>模型太大，一张GPU放不下怎么办？</strong>这时候就需要模型并行和流水线并行了。下一章，我们就来探讨如何把模型本身切开，分布到多张GPU上。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>百度, <em>Bringing HPC Techniques to Deep Learning</em>, 2017——将 Ring-AllReduce 引入 PaddlePaddle 的工程报告（近线性加速）。</li>
+  <li>Yujun Lin 等, <em>Deep Gradient Compression</em>, ICLR 2018——99% 通信压缩与动量修正/梯度累积。</li>
+  <li>Mu Li 等, <em>Communication Efficient Distributed Machine Learning with the Parameter Server</em>, NIPS 2014——参数服务器与 SSP。</li>
+  <li>说明：本章中 GPT-3/ResNet-50 等具体数字引自公开资料或推算，压缩率百分比为教学示意；请以趋势为准。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="19.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="21.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('dpStatus');
+  var btns = document.querySelectorAll('.control-row button[data-dp]');
+  var msg = {
+    fp32: 'FP32（基准）：100% 通信量，无精度损失',
+    fp16: 'FP16：约 50% 通信量，精度损失很小',
+    int8: 'INT8：约 25% 通信量，精度损失通常 <0.1%',
+    topk: 'Top-1% 稀疏化：约 2% 通信量（示意），需传索引、依赖误差反馈',
+    dgc: 'DGC：约 1% 通信量（示意），配合动量修正与梯度累积保持收敛'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-dp')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
