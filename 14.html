@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第14章 2026通信前沿</title>
+    <title>第14章 2026通信前沿 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -25,7 +51,7 @@
             <li><a href="11.html">第11章 服务网格</a></li>
             <li><a href="12.html">第12章 网络协议栈深度</a></li>
             <li><a href="13.html">第13章 组通信与广播</a></li>
-            <li><a href="14.html" class="active">第14章 2026通信前沿</a></li>
+            <li><a href="14.html" class="active" aria-current="page">第14章 2026通信前沿</a></li>
             <li><a href="15.html">第15章 复制与一致性</a></li>
             <li><a href="16.html">第16章 分布式事务</a></li>
             <li><a href="17.html">第17章 Raft共识算法</a></li>
@@ -41,15 +67,22 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第14章 2026通信前沿</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>2026 通信前沿：当瓶颈从网络移向物理层与电力</h1>
+    <p class="dek">多路径可靠连接（MRC）、内容寻址网络（DMSC）、空芯光纤（HCF）、光电路交换（OCS）与共封装光学（CPO）——这些正在从实验室走向生产的技术，正在重塑分布式系统的物理基础；而当网络不再掎手，电力开始成为新的硬约束。</p>
+</header>
+
+        <p><em>阅读提示：本章涉及大量前瞻性预测与行业报道中的数字（如训练周期缩短比例、光纤损耗记录、单站点功耗）。这些并非同行评审论文中的可复现实验结果，文中一律以<strong>公开行业报道/教学示意</strong>对待：请关注它们的数量级和趋势，不要把具体百分比当作已验证的基准。</em></p>
 
         <p>如果你觉得前面的章节讲的协议（HTTP/2、gRPC、QUIC）已经是"新技术"了，那你可能低估了 2025-2026 年通信领域正在发生的变革。这一章不讲经典理论，也不讲成熟的实践——我们来看那些正在从实验室走向生产环境的前沿通信技术。有些你可能在技术新闻里见过，有些则藏在顶会和预印本里。</p>
 
         <p>这些技术的共同背景是：AI 大模型的训练和推理需求正在以超出摩尔定律的速度增长，传统的数据中心网络架构已经无法满足带宽和延迟要求。通信不再只是"把 A 的数据搬到 B"，而是成为分布式计算的核心瓶颈——解决它需要物理层、传输层、架构层三个维度同时推进。</p>
 
-        <h3>8.1 MRC 多路径可靠连接</h3>
+        <h2>14.1 MRC 多路径可靠连接</h2>
 
         <p>2025 年末，OpenAI 联合 Google、Microsoft、Meta、Amazon、NVIDIA 发布了一项被称为 MRC（Multi-path Reliable Connection）的联合方案。这不是一篇论文，而是一个工业界多方押注的标准——目标是在 AI 训练集群中实现多路径可靠传输。</p>
 
@@ -70,7 +103,31 @@
           <p><strong>为什么多路径能降低延迟 40%？</strong>因为传统单路径的延迟取决于最差路径的尾部延迟（P99），而多路径中任何一条路径先到即可——有效延迟变成了多条路径的最小值。在 8 条路径的情况下，P99 尾部延迟的改善非常显著。这就是"买彩票"效应：你不需要每条路径都快，只需要有一条快。</p>
         </div>
 
-        <h3>8.2 DMSC 内容寻址网络</h3>
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-nf1-title fig-nf1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>单路径与多路径传输的尾部延迟</title>
+    <desc>单路径 TCP 的有效延迟由唯一路径的 P99 尾部延迟决定；多路径把数据拆成多个子流，任一路径先到即可，有效延迟约等于多条路径的最小值。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">为什么多路径能降低尾部延迟</text>
+    <text x="30" y="72" font-size="12" font-weight="700" fill="#b91c1c">传统 TCP（单路径）</text>
+    <rect x="40" y="86" width="90" height="40" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="85" y="111" text-anchor="middle" font-size="12" fill="#334155">A</text>
+    <rect x="630" y="86" width="90" height="40" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="675" y="111" text-anchor="middle" font-size="12" fill="#334155">B</text>
+    <line x1="130" y1="106" x2="628" y2="106" stroke="#ef4444" stroke-width="3"/>
+    <text x="380" y="146" text-anchor="middle" font-size="11" fill="#b91c1c">有效延迟 = 这条路径的 P99（一卡全卡）</text>
+    <line x1="40" y1="166" x2="720" y2="166" stroke="#e2e8f0"/>
+    <text x="30" y="194" font-size="12" font-weight="700" fill="#0f6b6c">MRC（多路径，2–8 条）</text>
+    <rect x="40" y="210" width="90" height="60" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="85" y="245" text-anchor="middle" font-size="12" fill="#0f6b6c">A</text>
+    <rect x="630" y="210" width="90" height="60" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="675" y="245" text-anchor="middle" font-size="12" fill="#0f6b6c">B</text>
+    <path d="M130 220 H628" stroke="#147f80" stroke-width="2"/>
+    <path d="M130 232 H628" stroke="#147f80" stroke-width="2"/>
+    <path d="M130 248 H628" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="M130 260 H628" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="380" y="288" text-anchor="middle" font-size="11" fill="#0f6b6c">有效延迟 ≈ min(各路路径)（虚线为拥塞/故障路径，仅该路降速）</text>
+  </svg>
+  <figcaption>图 14-1：单路径与多路径传输的尾部延迟对比。单路径 TCP 的端到端延迟取决于唯一链路的 P99，一条链路拥塞就拖慢全连接；MRC 把数据分成多个子流，只要有一路先到，有效延迟就趋近多路中的最小值。图中路径长度为<strong>教学示意</strong>，用于说明尾部延迟为何下降。</figcaption>
+</figure>
+
+        <h2>14.2 DMSC 内容寻址网络</h2>
 
         <p>2025 年，IETF 发布了 <code>draft-li-dmsc-architecture-01</code>——DMSC（Direct Message Service Communication）内容寻址网络草案。这个提案的野心很大：它试图改变互联网通信的基本方式。</p>
 
@@ -94,9 +151,37 @@ DMSC 内容寻址:
 
         <p>这不是 DNS 的简单替代。DMSC 的路由器维护的是服务级别的可达性信息，而不是 IP 前缀。当一个服务实例崩溃时，DMSC 路由器在微秒级别就能将流量重定向到其他实例——比 DNS TTL（通常 30-300s）和负载均衡器健康检查（通常 1-5s）快了几个数量级。</p>
 
+<figure>
+  <svg viewBox="0 0 760 290" role="img" aria-labelledby="fig-nf2-title fig-nf2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>地址寻址与内容寻址的解析路径</title>
+    <desc>传统方式客户端先 DNS 解析出 IP 地址再到固定实例，实例崩溃后需等 TTL 与健康检查；内容寻址客户端直接请求服务前缀，网络层路由到最健康实例，崩溃后微秒级重路由。</desc>
+    <rect width="760" height="290" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">两种寻址方式的路由路径</text>
+    <text x="30" y="62" font-size="12" font-weight="700" fill="#b45309">传统 IP 寻址</text>
+    <rect x="40" y="74" width="120" height="40" rx="8" fill="#fff" stroke="#94a3b8"/><text x="100" y="99" text-anchor="middle" font-size="11" fill="#334155">客户端</text>
+    <rect x="220" y="74" width="120" height="40" rx="8" fill="#fff" stroke="#94a3b8"/><text x="280" y="99" text-anchor="middle" font-size="11" fill="#334155">DNS 解析</text>
+    <rect x="400" y="74" width="120" height="40" rx="8" fill="#fff" stroke="#94a3b8"/><text x="460" y="99" text-anchor="middle" font-size="11" fill="#334155">10.0.1.100</text>
+    <rect x="580" y="74" width="140" height="40" rx="8" fill="#fff" stroke="#94a3b8"/><text x="650" y="99" text-anchor="middle" font-size="11" fill="#334155">固定实例</text>
+    <path d="M160 94 H218 M340 94 H398 M520 94 H578" stroke="#0f172a" stroke-width="2" marker-end="url(#nf2a)"/>
+    <text x="380" y="136" text-anchor="middle" font-size="11" fill="#b45309">实例崩溃后：等待 DNS TTL（30–300s）+ 健康检查（1–5s）</text>
+    <line x1="40" y1="156" x2="720" y2="156" stroke="#e2e8f0"/>
+    <text x="30" y="188" font-size="12" font-weight="700" fill="#0f6b6c">DMSC 内容寻址</text>
+    <rect x="40" y="200" width="120" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="100" y="225" text-anchor="middle" font-size="11" fill="#0f6b6c">客户端</text>
+    <rect x="220" y="200" width="180" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="310" y="225" text-anchor="middle" font-size="11" fill="#0f6b6c">service://order-system</text>
+    <rect x="460" y="200" width="260" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="590" y="225" text-anchor="middle" font-size="11" fill="#0f6b6c">网络层路由 → 最健康实例</text>
+    <path d="M160 220 H218 M400 220 H458" stroke="#0f6b6c" stroke-width="2" marker-end="url(#nf2b)"/>
+    <text x="380" y="266" text-anchor="middle" font-size="11" fill="#0f6b6c">实例崩溃后：路由器微秒级更新前缀表，后续请求自动重路由</text>
+    <defs>
+      <marker id="nf2a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker>
+      <marker id="nf2b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 14-2：地址寻址与内容寻址的解析路径。上层看两者都是“客户端请求服务”，但传统 IP 寻址把实例崩溃后的重路由交给 DNS TTL 与健康检查（秒级），而 DMSC 把服务前缀的可达性下沉到网络层，故障后可在微秒量级重路由。具体时延数字为<strong>教学示意</strong>。</figcaption>
+</figure>
+
         <p>DMSC 距离大规模部署还有距离——IETF 草案仍然是实验状态。但它的方向是明确的：随着微服务和 AI 推理服务的普及，IP 地址作为通信寻址原语的局限性越来越明显，网络层需要理解"服务"这个更高层次的抽象。</p>
 
-        <h3>8.3 空芯光纤（HCF）</h3>
+        <h2>14.3 空芯光纤（HCF）</h2>
 
         <p>光纤是当前数据中心互联的骨干，但传统光纤的物理限制很明显：光在玻璃（二氧化硅）中传输的速度约为真空中光速的 67%。空芯光纤（Hollow Core Fiber）的做法是把光路的中间掏空——光主要在空中传播，速度接近真空光速。</p>
 
@@ -115,11 +200,30 @@ DMSC 内容寻址:
 
         <p>对分布式系统的影响：<strong>数据中心覆盖半径从 60km 扩大到 90km</strong>。两个数据中心的物理距离可以更远，但同步延迟不变。这对"同城双活"架构是重大利好——以前只能在 60km 范围内做同步复制，现在可以拉到 90km，选机房的位置灵活多了。</p>
 
+<figure>
+  <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-nf3-title fig-nf3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>传统光纤与空芯光纤的传播速度与延迟</title>
+    <desc>光在玻璃中传播速度约为真空中光速的 67%，空芯光纤把光主要限制在空气中，速度接近真空光速，100km 单程延迟从约 0.49ms 降到约 0.33ms。</desc>
+    <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">100 km 单程传播延迟（数值为已作简化的示意）</text>
+    <text x="220" y="80" text-anchor="end" font-size="12" fill="#334155">传统单模光纤</text>
+    <rect x="230" y="62" width="360" height="30" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="602" y="83" font-size="12" fill="#334155">≈ 0.49 ms</text>
+    <text x="220" y="150" text-anchor="end" font-size="12" fill="#0f6b6c">空芯光纤 HCF</text>
+    <rect x="230" y="132" width="240" height="30" rx="6" fill="#147f80"/>
+    <text x="482" y="153" font-size="12" fill="#0f6b6c">≈ 0.33 ms</text>
+    <text x="230" y="200" font-size="11" fill="#53676d">光速：≈204,000 km/s（n≈1.47）→ ≈299,700 km/s（n≈1.00）</text>
+    <text x="230" y="224" font-size="11" fill="#53676d">效果：数据中心覆盖半径从 ~60 km 扩大到 ~90 km</text>
+    <text x="380" y="254" text-anchor="middle" font-size="11" fill="#53676d">物理延迟的降低无法用缓存或并行绕过，只能靠缩短光路</text>
+  </svg>
+  <figcaption>图 14-3：传统光纤与空芯光纤的传播特性对比。光在玻璃中约以真空光速的 67% 传播，空芯光纤把大部分光能量约束在空气中，速度接近真空光速，从而降低跨数据中心同步的物理下限。表中数值为<strong>已作简化的示意</strong>，实际取决于波长、结构参数与磨损。</figcaption>
+</figure>
+
         <div class="tip">
           <p><strong>务实的看法</strong>：HCF 目前的主要瓶颈是成本和连接工艺。HCF 的纤芯是空心的，端面处理和熔接比传统光纤复杂得多，价格大约是传统光纤的 10-20 倍。2026-2027 年，HCF 主要会用在超大规模 AI 数据中心的首批互联中，大规模替换传统光纤还需要 3-5 年。</p>
         </div>
 
-        <h3>8.4 光电路交换（OCS）与 CPO</h3>
+        <h2>14.4 光电路交换（OCS）与 CPO</h2>
 
         <p>传统数据中心网络用的是<strong>分组交换</strong>——数据包经过交换机逐跳转发。随着 AI 集群对带宽需求的爆炸式增长，网络架构师开始重新审视光电路交换（Optical Circuit Switching）的可行性。</p>
 
@@ -136,7 +240,7 @@ DMSC 内容寻址:
           <p>OCS 听起来很美，但我看到不止一个团队在尝试部署时吃了亏。最大的问题是：OCS 的光路是无状态的——一旦建立，它没有拥塞控制、没有重传机制。如果一条 100G 的光路被 10 个任务共享，网络层需要自己实现"等效的拥塞管理"。某公司的训练集群首次部署 OCS 时，因为流量调度策略不对，导致几个大训练任务互相抢占光路带宽，整体训练效率反而不如传统分组交换网络。OCS 适合的场景是：<strong>你知道流量矩阵、且流量模式相对稳定</strong>。如果你有突发性、不可预测的流量，老老实实留几台分组交换机做缓冲。</p>
         </div>
 
-        <h3>8.5 为什么电力将取代网络成为核心瓶颈</h3>
+        <h2>14.5 为什么电力将取代网络成为核心瓶颈</h2>
 
         <p>这一节的最后，我想和你聊一个更大的趋势。在分布式系统领域，我们习惯性地认为"网络是瓶颈"——带宽不够、延迟太高。但在 2026 年，情况正在发生变化。</p>
 
@@ -159,21 +263,79 @@ DMSC 内容寻址:
 
         <p>2026 年，Gartner 预测到 2027 年<strong>47% 的 AI 数据中心将面临电力不足</strong>。不是网络带宽不足，不是 GPU 不够，而是电不够用。网络技术的进步（MRC、HCF、OCS、CPO）大幅降低了通信对系统性能的掣肘，但电力的物理极限是无法通过技术创新绕过的——你必须找到一块有足够电力的土地。</p>
 
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-nf4-title fig-nf4-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>数据中心瓶颈从网络向电力迁移</title>
+    <desc>2010 年瓶颈是网络带宽，2018 年是 GPU 算力，2024 年是网络加电力，到 2026 年及以后电力供给成为主要瓶颈。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">单站点功耗与瓶颈资源的迁移</text>
+    <line x1="70" y1="180" x2="700" y2="180" stroke="#94a3b8" stroke-width="2" marker-end="url(#nf4a)"/>
+    <g font-size="11" fill="#334155" text-anchor="middle">
+      <circle cx="130" cy="180" r="5" fill="#94a3b8"/><text x="130" y="204">2010</text><text x="130" y="222" font-size="10" fill="#53676d">5–10 MW</text><text x="130" y="240" font-size="10" fill="#b45309">瓶颈：网络</text>
+      <circle cx="270" cy="180" r="5" fill="#94a3b8"/><text x="270" y="204">2018</text><text x="270" y="222" font-size="10" fill="#53676d">20–50 MW</text><text x="270" y="240" font-size="10" fill="#b45309">瓶颈：GPU</text>
+      <circle cx="410" cy="180" r="6" fill="#d97706"/><text x="410" y="204">2024</text><text x="410" y="222" font-size="10" fill="#53676d">100–300 MW</text><text x="410" y="240" font-size="10" fill="#b45309">网络 + 电力</text>
+      <circle cx="550" cy="180" r="7" fill="#b91c1c"/><text x="550" y="204">2026</text><text x="550" y="222" font-size="10" fill="#53676d">300 MW–1 GW</text><text x="550" y="240" font-size="10" fill="#b91c1c">电力供给</text>
+      <circle cx="675" cy="180" r="8" fill="#b91c1c"/><text x="675" y="204">2027+</text><text x="675" y="222" font-size="10" fill="#53676d">1–5 GW</text><text x="675" y="240" font-size="10" fill="#b91c1c">电力 + 碳配额</text>
+    </g>
+    <path d="M130 160 Q410 120 675 70" stroke="#b91c1c" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+    <text x="380" y="60" text-anchor="middle" font-size="11" fill="#b91c1c">功耗上升 + 网络技术改善 ⇒ 瓶颈向电力倾斜</text>
+    <text x="380" y="270" text-anchor="middle" font-size="11" fill="#53676d">功耗数字为行业公开报道的量级，作为趋势示意，非实测值</text>
+    <defs><marker id="nf4a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#94a3b8"/></marker></defs>
+  </svg>
+  <figcaption>图 14-4：数据中心瓶颈向电力迁移。过去十几年里，网络带宽曾是主要限制；随着 MRC/HCF/OCS 等降低通信掣肘，单站点功耗却从几十 MW 涨到 GW 量级，2026 年之后电力供给（以及碳配额）成为真正的硬约束。图中数字为公开报道的量级，用作<strong>趋势示意</strong>。</figcaption>
+</figure>
+
         <div class="highlight">
           <p><strong>对分布式系统架构师的影响</strong>：未来的分布式系统设计将不得不考虑"电力约束"——你的系统可能不是"做不了"，而是"没电做"。任务调度系统需要感知数据中心的电力容量和实时功耗，将训练任务在全球范围内调度到有"绿色电力窗口"的区域。分布式系统不再只是"协调计算和存储"，而是"协调计算、存储、网络和电力"。</p>
         </div>
 
+<h3>交互：不同年份的瓶颈资源</h3>
+<p>点选年份，看看当时制约数据中心扩展的主要资源（与上图一致）：</p>
+<div class="gc-status" id="nfStatus" aria-live="polite">2010（5–10 MW）：瓶颈是网络带宽——万兆网刚普及</div>
+<div class="control-row" role="group" aria-label="数据中心瓶颈年份演示">
+  <button type="button" data-nf="2010" aria-pressed="true">2010</button>
+  <button type="button" data-nf="2018">2018</button>
+  <button type="button" data-nf="2024">2024</button>
+  <button type="button" data-nf="2026">2026</button>
+</div>
+
         <p>这一章我们从多路径传输到空芯光纤，从光交换到电力瓶颈，看到了分布式通信正在经历怎样的物理层和架构层变革。这些技术有些已经落地，有些还在路上，但它们共同指向一个方向：<strong>分布式系统的边界正在从软件层和网络层，推向物理层和能源层</strong>。理解这些趋势，不是为了立刻用上它们，而是为了在做长期架构决策时，知道"天花板在哪里"。</p>
 
         <p>到这里，通信篇就结束了。从序列化到 RPC，从消息队列到 P2P，从服务网格到协议栈，再到最新的通信前沿——我们用了 10 章（第 5 章到第 14 章）完整覆盖了分布式系统的通信面。下一章开始新的篇章——<strong>复制与一致性</strong>——这是分布式系统最核心也最困难的部分：当数据有了多份副本，如何保证它们是一致的？</p>
+
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>IETF 草案 <code>draft-li-dmsc-architecture</code>——DMSC 内容寻址网络架构（实验状态，尚未标准化）。</li>
+  <li>Gartner 关于 AI 数据中心电力缺口的公开预测（2025–2026 新闻稿）——本章“约 47% 数据中心将面临电力不足”引自公开报道，属预测而非实测。</li>
+  <li>Microsoft / Lumenisity 与 OFS 关于空芯光纤（HCF）损耗纪录的公开报道（2025）——损耗与传播速度数据。</li>
+  <li>说明：本章为前瞻性综述，所引数字均来自公开行业讨论与报道，未逐条标注同行评审来源；阅读时请以数量级与趋势为准。</li>
+</ul>
 
         <div class="footer-nav">
             <a href="13.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="15.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('nfStatus');
+  var btns = document.querySelectorAll('.control-row button[data-nf]');
+  var msg = {
+    '2010': '2010（5–10 MW）：瓶颈是网络带宽——万兆网刚普及',
+    '2018': '2018（20–50 MW）：瓶颈是 GPU 算力——V100 时代',
+    '2024': '2024（100–300 MW）：网络与电力同时掎手——H100/B200 集群',
+    '2026': '2026（300 MW–1 GW）：电力供给成为瓶颈——网络不再掎手'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-nf')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
