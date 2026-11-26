@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第23章 Docker与K8s编排</title>
+    <title>第23章 Docker与K8s编排 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -34,17 +60,21 @@
             <li><a href="20.html">第20章 数据并行</a></li>
             <li><a href="21.html">第21章 模型与流水线并行</a></li>
             <li><a href="22.html">第22章 分布式训练实战</a></li>
-            <li><a href="23.html" class="active">第23章 Docker与K8s编排</a></li>
+            <li><a href="23.html" class="active" aria-current="page">第23章 Docker与K8s编排</a></li>
             <li><a href="24.html">第24章 可观测性</a></li>
             <li><a href="25.html">第25章 调试与压测</a></li>
             <li><a href="26.html">第26章 AI训练基础设施</a></li>
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
 
-        <h2>第23章 Docker与K8s编排</h2>
+<header class="article-header">
+    <h1>容器与编排：从 Namespace/Cgroups 到 Kubernetes</h1>
+    <p class="dek">容器不是轻量级虚拟机，而是被 Namespace 隔离、被 Cgroups 限制的普通进程。本章从底层隔离机制讲到 Docker 分层镜像，再到 K8s 的核心抽象、服务发现、存储与资源管理的雪崩效应。</p>
+</header>
 
         <p>十年前，部署一个分布式系统意味着你需要在机房里手工配置几十台物理机，跑Ansible脚本、安装依赖、调防火墙规则，一折腾就是好几天。今天，"docker-compose up"加几行YAML，一个多服务架构在本地就能跑起来；"kubectl apply -f deployment.yaml"，几十个Pod就在集群里自动调度了。容器和编排不是锦上添花的工具——它们已经是分布式系统部署的<strong>标准范式</strong>。</p>
 
@@ -76,11 +106,51 @@
 
         <p>Namespace让进程"看不见"邻居，Cgroups（Control Groups）则限制它"吃多少"。没有Cgroups，一个容器里的内存泄漏会直接拖死宿主机上的所有其他进程。Docker通过cgroups约束CPU、内存、磁盘IO和网络带宽。最常遇到的就是内存limit过低导致OOMKilled，这个我们后面讲踩坑时会细说。</p>
 
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-k8s1-title fig-k8s1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Namespace 与 Cgroups 的分工</title>
+    <desc>同一宿主内核上，Namespace 让容器看不见邻居（进程/网络/挂载/主机名等），Cgroups 限制容器能吃多少资源（CPU/内存/IO）。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">容器 = 宿主机上的普通进程，被隔离与限额</text>
+    <rect x="50" y="50" width="300" height="110" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="200" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">容器 A（看似独立）</text>
+    <text x="200" y="98" text-anchor="middle" font-size="10" fill="#334155">PID / Net / Mount / UTS / IPC 均独立</text>
+    <text x="200" y="118" text-anchor="middle" font-size="10" fill="#0f6b6c">Cgroups：CPU 0.5 核 · 内存 512Mi</text>
+    <rect x="410" y="50" width="300" height="110" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="560" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">容器 B（看似独立）</text>
+    <text x="560" y="98" text-anchor="middle" font-size="10" fill="#334155">同名端口 80 也不冲突</text>
+    <text x="560" y="118" text-anchor="middle" font-size="10" fill="#0f6b6c">Cgroups：内存超限 → OOMKilled</text>
+    <rect x="50" y="185" width="660" height="60" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+    <text x="380" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">宿主机共享的内核（共享调度、内存、文件系统）</text>
+    <text x="380" y="234" text-anchor="middle" font-size="10" fill="#53676d">Namespace 负责“看不见”邻居 · Cgroups 负责“吃不了”太多</text>
+    <path d="M200 160 V183 M560 160 V183" stroke="#64748b" stroke-width="2"/>
+  </svg>
+  <figcaption>图 23-1：Namespace 与 Cgroups 的分工。同一内核上，Namespace 让每个容器“看不见”邻居（进程号、网络栈、挂载点、主机名各自独立），Cgroups 则限制它们“吃多少”（CPU、内存、IO）。容器本质上仍是宿主机上的普通进程，只是被这两套机制包了起来。</figcaption>
+</figure>
+
         <h3>镜像分层与写时复制</h3>
 
         <p>Docker镜像是分层（Layer）的。每一层就是一个只读的diff，叠在一起构成完整的文件系统。当你docker pull时，已经存在的层会复用硬盘缓存；当你docker build时，只重新编译变化的那几层。</p>
 
         <p>容器启动时，Docker会在镜像最上层加一个可写层（Container Layer）。写时复制（Copy-on-Write, CoW）的意思是：只有当进程要修改某个文件时，才会把这个文件从只读层复制到可写层。这意味着同一个镜像启动一百个容器，基础层的文件系统在内存里只存一份。这也是容器比虚拟机启动快得多的根本原因之一——不需要拷贝整个操作系统。</p>
+
+<figure>
+  <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-k8s2-title fig-k8s2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>镜像分层与写时复制</title>
+    <desc>镜像由只读层叠加而成，多个容器共享底层；容器启动时在最上面加一个可写层，只有在修改文件时才把文件从只读层复制到可写层。</desc>
+    <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">只读层共享，改动写时复制</text>
+    <rect x="90" y="50" width="540" height="34" rx="6" fill="#fde68a" stroke="#d97706"/><text x="360" y="73" text-anchor="middle" font-size="12" fill="#92400e">可写层（Container Layer）— 每个容器独立</text>
+    <rect x="90" y="92" width="540" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="360" y="115" text-anchor="middle" font-size="12" fill="#1e40af">应用层（你的二进制/代码）</text>
+    <rect x="90" y="134" width="540" height="34" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="360" y="157" text-anchor="middle" font-size="12" fill="#1e40af">依赖层（apt/apk 安装的包）</text>
+    <rect x="90" y="176" width="540" height="34" rx="6" fill="#e2e8f0" stroke="#64748b"/><text x="360" y="199" text-anchor="middle" font-size="12" fill="#334155">基础镜像层（alpine / debian）— 多个容器共享</text>
+    <path d="M660 60 H700 M660 150 H700" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="710" y="100" font-size="11" fill="#b45309">改文件时才</text>
+    <text x="710" y="116" font-size="11" fill="#b45309">向上复制</text>
+    <text x="380" y="240" text-anchor="middle" font-size="11" fill="#53676d">同一镜像启100个容器 → 只读层在内存中只存一份 → 启动快、省内存</text>
+  </svg>
+  <figcaption>图 23-2：镜像分层与写时复制（CoW）。镜像由若干只读层叠加而成，Docker build 时只重建变化的层；容器启动时在最上面加一个可写层，只有需要修改某文件时才把它从只读层复制上来。因此同一镜像启多个容器时，只读层只存一份——这正是容器启动远比虚拟机快的原因之一。</figcaption>
+</figure>
 
         <h2>Docker实战</h2>
 
@@ -158,6 +228,32 @@ volumes:
 
         <p>它们的关系是这样的：Ingress接收外部流量，根据域名/path路由到Service；Service通过Label Selector找到一组Pod；Pod是Deployment创建的；Deployment负责维持Pod副本数；ConfigMap和Secret通过Volume挂载到Pod里。</p>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-k8s3-title fig-k8s3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Kubernetes 核心对象的关系</title>
+    <desc>Ingress 接收外部流量并路由到 Service，Service 通过标签选择器找到一组 Pod，Deployment 维持 Pod 副本数，ConfigMap 与 Secret 通过卷挂载到 Pod。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">从外部流到 Pod：K8s 对象的声明式关系</text>
+    <rect x="300" y="44" width="160" height="38" rx="8" fill="#e2e8f0" stroke="#64748b"/><text x="380" y="68" text-anchor="middle" font-size="12" fill="#334155">Ingress（七层路由）</text>
+    <path d="M380 82 V112" stroke="#64748b" stroke-width="2" marker-end="url(#k3a)"/>
+    <rect x="300" y="114" width="160" height="38" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="380" y="138" text-anchor="middle" font-size="12" fill="#0f6b6c">Service（稳定入口）</text>
+    <text x="545" y="138" font-size="11" fill="#53676d">Label Selector</text>
+    <path d="M380 152 V182" stroke="#147f80" stroke-width="2" marker-end="url(#k3b)"/>
+    <rect x="90" y="184" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="165" y="214" text-anchor="middle" font-size="12" fill="#1e40af">Pod 1</text>
+    <rect x="305" y="184" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="380" y="214" text-anchor="middle" font-size="12" fill="#1e40af">Pod 2</text>
+    <rect x="520" y="184" width="150" height="52" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="595" y="214" text-anchor="middle" font-size="12" fill="#1e40af">Pod 3</text>
+    <rect x="305" y="252" width="150" height="36" rx="8" fill="#fde68a" stroke="#d97706"/><text x="380" y="275" text-anchor="middle" font-size="11" fill="#92400e">Deployment 维持 3 副本</text>
+    <rect x="90" y="252" width="150" height="36" rx="8" fill="#fff" stroke="#94a3b8"/><text x="165" y="275" text-anchor="middle" font-size="10" fill="#334155">ConfigMap / Secret</text>
+    <path d="M165 252 V236" stroke="#94a3b8" stroke-width="2" marker-end="url(#k3c)"/>
+    <defs>
+      <marker id="k3a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#64748b"/></marker>
+      <marker id="k3b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+      <marker id="k3c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#94a3b8"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 23-3：Kubernetes 核心对象的关系。Ingress 接收外部流量并按域名/路径路由到 Service；Service 通过 Label Selector 找到一组 Pod（Pod IP 会变，Service 入口稳定）；Deployment 声明副本数并做滚动更新；ConfigMap/Secret 通过 Volume 挂载进 Pod，把配置与镜像解耦。同一个 Pod 内的容器共享网络与存储，Sidecar 模式即由此而来。</figcaption>
+</figure>
+
         <div class="highlight">
             <strong>关键理解：</strong>Pod是K8s中最核心的抽象。同一个Pod里的容器共享Network Namespace（所以可以用localhost通信）和Volume。Sidecar模式——比如一个容器跑业务逻辑，另一个容器负责日志采集——正是利用了Pod的这一特性。
         </div>
@@ -184,6 +280,15 @@ volumes:
             <li><strong>LoadBalancer：</strong>云厂商会自动创建一个负载均衡器，分配公网IP。生产环境最常用。</li>
         </ul>
 
+<h3>交互：Service 类型的访问范围</h3>
+<p>点选 Service 类型，观察可达范围与适用场景：</p>
+<div class="gc-status" id="svcStatus" aria-live="polite">ClusterIP（默认）：仅集群内可达，适合服务间调用（CoreDNS 注册域名）</div>
+<div class="control-row" role="group" aria-label="Service 类型演示">
+  <button type="button" data-svc="cluster" aria-pressed="true">ClusterIP</button>
+  <button type="button" data-svc="node">NodePort</button>
+  <button type="button" data-svc="lb">LoadBalancer</button>
+</div>
+
         <p>服务发现方面，K8s集群默认跑着CoreDNS Pod。当你创建了一个名为"payment-service"的Service，CoreDNS会自动添加一条A记录——集群内任何Pod都可以通过这个域名访问到它，完全不需要手工维护服务注册表。</p>
 
         <h2>存储与状态</h2>
@@ -206,19 +311,61 @@ volumes:
 
         <p>教训：<strong>requests和limits一定要经过压测后认真设置</strong>。requests不要太低（避免超卖过度），limits不要设得离谱（避免单Pod拖垮节点）。另外，给关键系统组件（kube-system命名空间下的Pod）设置PriorityClass，确保它们不会被业务Pod挤死。</p>
 
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-k8s4-title fig-k8s4-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>requests 与 limits 不一致导致的超卖</title>
+    <desc>调度器只看 requests 总和（很小）就在一个节点上塞很多 Pod，但 Pod 实际内存占用远超 requests，超过节点容量后触发 OOM 与驱逐。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">requests 很小 → 调度器过度超卖 → 节点 OOM</text>
+    <text x="60" y="74" font-size="12" fill="#1e40af">调度器看到的 requests 总和</text>
+    <rect x="60" y="86" width="80" height="30" rx="5" fill="#dbeafe" stroke="#2563eb"/><text x="100" y="106" text-anchor="middle" font-size="11" fill="#1e40af">4 Gi</text>
+    <rect x="60" y="86" width="640" height="30" rx="5" fill="none" stroke="#64748b" stroke-dasharray="5 4"/><text x="700" y="106" font-size="11" fill="#64748b">节点容量 32 Gi</text>
+    <text x="60" y="158" font-size="12" fill="#b91c1c">实际内存占用</text>
+    <rect x="60" y="170" width="700" height="30" rx="5" fill="#fca5a5" stroke="#b91c1c"/><text x="410" y="190" text-anchor="middle" font-size="11" fill="#7f1d1d">实际占用远高于 requests，超过 32 Gi 容量</text>
+    <line x1="700" y1="80" x2="700" y2="208" stroke="#b91c1c" stroke-width="2"/>
+    <text x="380" y="234" text-anchor="middle" font-size="11" fill="#53676d">节点 OOM → kubelet 驱逐 Pod → 其他节点重建 → 连锁雪崩；requests/limits 应压测后设置</text>
+  </svg>
+  <figcaption>图 23-4：requests 与 limits 不一致导致的超卖。调度器只依据 requests 总和判断节点是否装得下，requests 设得过低就会把过多 Pod 塞进同一节点；一旦实际内存占用远超 requests，节点 OOM 并驱逐 Pod，被驱逐的 Pod 又去挤其他节点，形成连锁雪崩。图中内存数字为<strong>教学示意</strong>。</figcaption>
+</figure>
+
         <div class="warning">
             <strong>踩坑记录：</strong>另一个常见问题——CrashLoopBackOff。大多数时候不是因为K8s配置错了，而是应用本身启动失败了。先用 <code>kubectl logs &lt;pod&gt; --previous</code> 看上一次退出的日志，或者 <code>kubectl describe pod &lt;pod&gt;</code> 查看Events。很多时候是数据库连接串配错了，跟K8s一点关系都没有。
         </div>
 
         <p>这一章我们从Namespace和Cgroups的底层原理讲到了完整的K8s编排体系。容器化让分布式系统的部署变得标准化、可复现，而Kubernetes在此基础上提供了调度、服务发现、存储编排的完整解决方案。下一章我们将进入分布式系统运维中另一个至关重要的话题——<strong>可观测性</strong>：当系统跑起来之后，你怎么知道它内部在发生什么？怎么在微服务迷宫般的调用链中快速定位问题？</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Kubernetes 官方文档——Concepts（Pod / Service / Ingress / PV-PVC / StatefulSet），<a href="https://kubernetes.io/docs/concepts/">kubernetes.io/docs/concepts</a>。</li>
+  <li>Docker 官方文档——Storage driver（镜像分层与写时复制），<a href="https://docs.docker.com/storage/storagedriver/">docs.docker.com/storage/storagedriver</a>。</li>
+  <li><code>man 7 namespaces</code> 与 <code>man 7 cgroups</code>——Linux 内核提供的隔离与限额机制文档。</li>
+  <li>说明：本章的镜像体积、内存数字为量级示意，实际取决于基础镜像与工作负载。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="22.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="24.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('svcStatus');
+  var btns = document.querySelectorAll('.control-row button[data-svc]');
+  var msg = {
+    cluster: 'ClusterIP（默认）：仅集群内可达，适合服务间调用（CoreDNS 注册域名）',
+    node: 'NodePort：在每个节点开 30000–32767 端口，外部可用 节点IP:NodePort 访问，适合测试与演示',
+    lb: 'LoadBalancer：云厂商分配公网负载均衡器，生产环境最常用（需云环境支持）'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-svc')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
