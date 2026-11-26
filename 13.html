@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第13章 组通信与广播</title>
+    <title>第13章 组通信与广播 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -24,7 +50,7 @@
             <li><a href="10.html">第10章 P2P与Gossip协议</a></li>
             <li><a href="11.html">第11章 服务网格</a></li>
             <li><a href="12.html">第12章 网络协议栈深度</a></li>
-            <li><a href="13.html" class="active">第13章 组通信与广播</a></li>
+            <li><a href="13.html" class="active" aria-current="page">第13章 组通信与广播</a></li>
             <li><a href="14.html">第14章 2026通信前沿</a></li>
             <li><a href="15.html">第15章 复制与一致性</a></li>
             <li><a href="16.html">第16章 分布式事务</a></li>
@@ -41,15 +67,20 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第13章 组通信与广播</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>组通信与广播：从尽力广播到原子广播</h1>
+    <p class="dek">当一条消息要送达多个节点时，光“送到”远远不够——送达的顺序、去重、原子性都会决定系统是否一致。本章从尽力广播逐步推演到原子广播，再深入 Zookeeper 的 Zab 协议，看它在实践中如何实现全序与崩溃恢复。</p>
+</header>
 
         <p>前面我们聊的都是"一对一"的通信——一个客户端发给一个服务端。但在分布式系统中，经常需要"一对多"：配置变更要通知所有节点、Leader 选举结果要广播给全体成员、一个日志条目要复制到所有副本。这时候，简单的点对点通信就不够了，你需要<strong>组通信（Group Communication）</strong>原语。</p>
 
         <p>组通信的核心挑战很朴素：当多个节点需要就"发生了什么"达成一致时，你不能只保证消息送到了，还要保证送达的顺序、不重复、不遗漏，以及——最关键的是——所有节点看到的消息序列是一样的。这一章我们从最简单的尽力广播逐步推演到原子广播，然后深入 Zookeeper 的 Zab 协议，看它在实践中是如何实现的。</p>
 
-        <h3>7.1 广播的层次递进</h3>
+        <h2>13.1 广播的层次递进</h2>
 
         <p>广播不是一个单一的概念，而是一组逐步增强保证的协议栈。每一层都在前一层的基础上增加新的保证。</p>
 
@@ -65,11 +96,51 @@
 
         <p>注意这张表的递进关系：从 BEB 到原子广播，每增加一个保证，系统的复杂性、消息延迟和可扩展性成本都大幅增加。工程实践中的经验法则是：<strong>只选择刚好满足你需求的广播保证</strong>。如果仅仅需要一个配置更新通知到所有节点，Gossip 就够了，别上 Zab。</p>
 
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-gc1-title fig-gc1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>广播保证的层次递进</title>
+    <desc>从尽力广播到原子广播，保证逐层增强：送达、FIFO 顺序、因果顺序、全序，直到原子性；矩形条越长代表保证越强、代价与延迟也越大。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="200" y="30" font-size="12" font-weight="700" fill="#0f172a">保证逐层增强 → 代价与延迟随之上升</text>
+    <g font-size="12" fill="#1e293b">
+      <text x="190" y="62" text-anchor="end">尽力广播 BEB</text>
+      <rect x="200" y="46" width="150" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+      <text x="362" y="64" font-size="11" fill="#53676d">尽力而为，不保证送达</text>
+      <text x="190" y="104" text-anchor="end">可靠广播 RB</text>
+      <rect x="200" y="88" width="230" height="26" rx="6" fill="#cbd5e1" stroke="#94a3b8"/>
+      <text x="442" y="106" font-size="11" fill="#53676d">要么都收到，要么都不收（ACK+重传）</text>
+      <text x="190" y="146" text-anchor="end">FIFO 广播</text>
+      <rect x="200" y="130" width="310" height="26" rx="6" fill="#bae6fd" stroke="#0ea5e9"/>
+      <text x="522" y="148" font-size="11" fill="#53676d">同一发送者顺序不刷</text>
+      <text x="190" y="188" text-anchor="end">因果广播</text>
+      <rect x="200" y="172" width="400" height="26" rx="6" fill="#a5b4fc" stroke="#6366f1"/>
+      <text x="612" y="190" font-size="11" fill="#53676d">按因果关系顺序</text>
+      <text x="190" y="230" text-anchor="end">全序广播</text>
+      <rect x="200" y="214" width="500" height="26" rx="6" fill="#475569"/>
+      <text x="712" y="232" text-anchor="end" font-size="11" fill="#fff">所有节点顺序一致</text>
+      <text x="190" y="272" text-anchor="end">原子广播</text>
+      <rect x="200" y="256" width="540" height="26" rx="6" fill="#0f172a"/>
+      <text x="730" y="274" text-anchor="end" font-size="11" fill="#fff">全序 + 要么都投递，要么都不投递</text>
+    </g>
+    <text x="380" y="308" text-anchor="middle" font-size="11" fill="#53676d">条形长度仅示意保证强度与代价的数量级，非实测值</text>
+  </svg>
+  <figcaption>图 13-1：广播保证的层次递进。每增加一层保证（送达 → 顺序 → 因果 → 全序 → 原子性），实现的复杂度、消息延迟与可扩展性成本都会上升。工程经验法则是“只选择刚好满足需求的保证”，图中条形长度为<strong>教学示意</strong>。</figcaption>
+</figure>
+
         <div class="highlight">
           <p><strong>关键理解</strong>：全序广播和原子广播的区别在于"安全性"。全序广播保证顺序一样，但可能某个节点在投递前崩溃了——其他节点已经投递了，这个节点没有。原子广播要求：要么所有正常节点都投递了这条消息，要么所有正常节点都不投递。原子广播等价于"共识+广播"，是实现分布式一致性的基石。</p>
         </div>
 
-        <h3>7.2 Zookeeper 与 Zab 协议</h3>
+<h3>交互：按需求选择广播保证</h3>
+<p>点选你的场景，看看该用哪一层保证（与上文经验法则一致）：</p>
+<div class="gc-status" id="gcStatus" aria-live="polite">配置变更通知 → Gossip（可靠广播/最终收敛）即可，无需全序</div>
+<div class="control-row" role="group" aria-label="广播保证选择演示">
+  <button type="button" data-gc="config" aria-pressed="true">配置变更通知</button>
+  <button type="button" data-gc="fifo">只需同一发送者顺序</button>
+  <button type="button" data-gc="total">状态机复制（日志）</button>
+</div>
+
+        <h2>13.2 Zookeeper 与 Zab 协议</h2>
 
         <p>Zookeeper 是分布式系统中最经典的协调服务之一。它的核心是 <strong>Zab（Zookeeper Atomic Broadcast）</strong> 协议，一种崩溃恢复的原子广播协议。</p>
 
@@ -99,11 +170,37 @@ Leader                              Follower
 
         <p>Leader 收到多数 Followers 的 Ack 后，广播 Commit 消息。Follower 收到 Commit 后将日志应用到状态机，然后返回客户端响应。这保证了：只有多数节点都确认的日志才会被提交——这就是 Zab 的安全性保证。</p>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-gc2-title fig-gc2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Zab 的两个阶段与 Zxid 结构</title>
+    <desc>Zab 先完成 Leader 选举（zxid 大者优先，获得多数派投票），再进入广播阶段：Leader 发 Proposal，收到多数 Ack 后发 Commit。Zxid 高 32 位为 epoch（任期），低 32 位为任期内计数器。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Zab：崩溃恢复的原子广播</text>
+    <rect x="40" y="48" width="330" height="104" rx="12" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+    <text x="205" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#075985">① Leader 选举</text>
+    <text x="205" y="100" text-anchor="middle" font-size="11" fill="#334155">比较 (myid, zxid)：</text>
+    <text x="205" y="120" text-anchor="middle" font-size="11" fill="#334155">zxid 更大者优先；相等时 myid 大者优先</text>
+    <text x="205" y="140" text-anchor="middle" font-size="11" fill="#53676d">获得多数派投票 → 成为 Leader</text>
+    <rect x="390" y="48" width="330" height="104" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="555" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6b6c">② 广播（Broadcast）</text>
+    <text x="555" y="100" text-anchor="middle" font-size="11" fill="#334155">Proposal → 多数 Ack → Commit</text>
+    <text x="555" y="120" text-anchor="middle" font-size="11" fill="#334155">Follower 收 Commit 后应用日志</text>
+    <text x="555" y="140" text-anchor="middle" font-size="11" fill="#53676d">只有多数确认的日志才会被提交</text>
+    <text x="380" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Zxid 结构（高 32 位 | 低 32 位）</text>
+    <rect x="180" y="200" width="200" height="40" rx="8" fill="#475569"/>
+    <text x="280" y="226" text-anchor="middle" font-size="12" fill="#fff">epoch（Leader 任期）</text>
+    <rect x="380" y="200" width="200" height="40" rx="8" fill="#0f172a"/>
+    <text x="480" y="226" text-anchor="middle" font-size="12" fill="#fff">counter（任期内计数）</text>
+    <text x="380" y="268" text-anchor="middle" font-size="11" fill="#53676d">新 Leader 的 zxid 一定比旧 Leader 大 → 旧任期的未完成提议会被丢弃</text>
+  </svg>
+  <figcaption>图 13-2：Zab 的两个阶段与 Zxid 结构。选举阶段用 (myid, zxid) 比较确定新 Leader；广播阶段以“Proposal → 多数 Ack → Commit”的循环推进日志复制。把 epoch 放进 zxid 高 32 位，使新 Leader 的 zxid 必然大于前任，从而安全地丢弃旧任期的未完成提议。</figcaption>
+</figure>
+
         <div class="tip">
           <p><strong>Zxid 的巧妙设计</strong>：因为 Zxid 包含了 epoch（Leader 任期），新 Leader 上任后它的 zxid 一定比旧 Leader 的 zxid 大。这解决了"旧 Leader 的提议在新 Leader 任期里被错误提交"的问题——旧提议的 zxid 的 epoch 比较小，新 Leader 会丢弃不属于自己任期的未完成提议。</p>
         </div>
 
-        <h3>7.3 Zookeeper 的保证与局限</h3>
+        <h2>13.3 Zookeeper 的保证与局限</h2>
 
         <p>Zookeeper 提供的保证：</p>
         <ul>
@@ -121,7 +218,7 @@ Leader                              Follower
 
         <p>另外，很多人误以为 Zookeeper 是一个"共识算法"。它不是。Zab 本身确实包含共识的特性，但 Zookeeper 不是一个通用的共识库——它没有提供 N 个节点就某个值达成一致的 API。它提供的是 ZNode 的读写 + Watch 机制，底层用 Zab 保证 ZNode 数据的原子广播。如果你需要共识能力（如各个节点就某项决策达成一致），用 etcd 或直接集成本地 Raft 库。</p>
 
-        <h3>7.4 虚拟同步（Virtual Synchrony）</h3>
+        <h2>13.4 虚拟同步（Virtual Synchrony）</h2>
 
         <p>虚拟同步是组通信中一个非常重要的概念，由 Ken Birman 在 Cornell 的 Isis 系统中提出。它的核心思想是：将成员变更和消息广播绑定在一起，保证组内的所有节点看到相同的成员集合和相同的消息序列。</p>
 
@@ -129,7 +226,7 @@ Leader                              Follower
 
         <p>Isis 系统在 90 年代的纽约证券交易所获得过实际部署，用于交易系统的容错组通信。虽然 Isis 在今天已经被 Zab 和 Raft 取代，但虚拟同步的思想深深影响了后来的分布式系统设计——尤其是在需要安全的成员变更的场景。</p>
 
-        <h3>7.5 实际踩坑：Zookeeper 的"脑裂"</h3>
+        <h2>13.5 实际踩坑：Zookeeper 的“脑裂”</h2>
 
         <p>"脑裂"（Split Brain）是组通信中最危险的故障模式。当网络分区发生时，集群分裂成两个子集群，各自选出一个 Leader——两个 Leader 同时在发号施令，系统的状态就分裂了。</p>
 
@@ -137,17 +234,64 @@ Leader                              Follower
 
         <p>但它有一个微妙的问题：Zookeeper 的节点数通常是 2N+1（奇数），所以多数派是 N+1。如果 3 个节点的集群分成 2 和 1，多数派的 2 个节点正常工作。但如果 2 个节点的集群（生产环境千万别这么配！）分成 1 和 1，两边都无法形成多数派——集群完全不可写。这就是为什么 Zookeeper 集群<strong>至少需要 3 个节点</strong>。</p>
 
+<figure>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-gc3-title fig-gc3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>多数派如何防止脑裂</title>
+    <desc>3 节点集群分为 2 与 1 时，多数派一侧能维持 Leader 并可写，少数派只读；2 节点集群分为 1 与 1 时，两侧都无法凑成多数派，集群不可写。</desc>
+    <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">多数派（Quorum）如何防止脑裂</text>
+    <text x="40" y="66" font-size="12" font-weight="700" fill="#075985">3 节点：2 | 1</text>
+    <line x1="330" y1="46" x2="330" y2="150" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5"/>
+    <circle cx="90" cy="110" r="24" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="90" y="115" text-anchor="middle" font-size="12" fill="#0f6b6c">A</text>
+    <circle cx="170" cy="110" r="24" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="170" y="115" text-anchor="middle" font-size="12" fill="#0f6b6c">B</text>
+    <text x="130" y="160" text-anchor="middle" font-size="11" fill="#0f6b6c">多数派 2/3：有 Leader，可读写</text>
+    <circle cx="560" cy="110" r="24" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><text x="560" y="115" text-anchor="middle" font-size="12" fill="#64748b">C</text>
+    <text x="560" y="160" text-anchor="middle" font-size="11" fill="#64748b">少数派 1/3：无 Quorum，只读</text>
+    <line x1="40" y1="185" x2="720" y2="185" stroke="#e2e8f0"/>
+    <text x="40" y="214" font-size="12" font-weight="700" fill="#b91c1c">2 节点：1 | 1</text>
+    <line x1="330" y1="196" x2="330" y2="280" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5"/>
+    <circle cx="110" cy="248" r="24" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/><text x="110" y="253" text-anchor="middle" font-size="12" fill="#b91c1c">A</text>
+    <circle cx="560" cy="248" r="24" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/><text x="560" y="253" text-anchor="middle" font-size="12" fill="#b91c1c">B</text>
+    <text x="335" y="285" text-anchor="middle" font-size="11" fill="#b91c1c">两侧都不足 2/2，集群完全不可写</text>
+  </svg>
+  <figcaption>图 13-3：多数派与脑裂。奇数节点（2N+1）集群中，多数派为 N+1，被分到少数派的一侧无法形成 Quorum，只能降为只读；而 2 节点集群在 1|1 分区下两侧都无法凑成多数，整个集群不可写——这就是生产环境应至少部署 3 个节点甚至更多的原因。</figcaption>
+</figure>
+
         <p>更隐蔽的问题是"陈旧 Leader"：网络分区结束后，旧 Leader（在分区期间继续写了自己的日志）试图重新加入集群。如果它的 epoch 比新 Leader 小，它的所有未提交日志都会被丢弃。但是如果应用层在旧 Leader 上写了一些数据（通过非 Zookeeper 渠道，比如直接写数据库），这些数据在新 Leader 上不存在——造成应用层的不一致。Zookeeper 本身没有机制能检测到这种不一致——这是<strong>应用层需要自己处理的"僵尸节点"问题</strong>。</p>
 
         <p>组通信和广播协议是分布式系统的"神经系统"——它们负责把关键信息及时、有序、可靠地传递给所有相关节点。从尽力广播到原子广播，每一层保证的增加都在解决一个具体的分布式难题。理解了这些，你不仅能更好地使用 Zookeeper 和 etcd 这样成熟的协调服务，还能在自己设计系统时做出更明智的通信架构决策。下一章我们跳出经典理论，看看 2026 年的前沿通信技术正在发生什么——MRC、DMSC、空芯光纤、CPO，这些名字听起来陌生，但它们正在重塑分布式系统的物理基础。</p>
+
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Flavio Junqueira、Benjamin Reed，《ZooKeeper: Distributed Process Coordination》，O'Reilly，2013——Zab 协议、zxid 结构与 Zookeeper 一致性保证。</li>
+  <li>Ken Birman 等，Isis 系统与虚拟同步（Virtual Synchrony）相关论文，1980s–1990s——View 与成员变更保证的思想源头。</li>
+  <li>ZooKeeper 官方文档——ZooKeeper Internals（Zab 与一致性保证），<a href="https://zookeeper.apache.org/doc/current/zookeeperInternals.html">zookeeper.apache.org/doc/current/zookeeperInternals.html</a>。</li>
+</ul>
 
         <div class="footer-nav">
             <a href="12.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="14.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('gcStatus');
+  var btns = document.querySelectorAll('.control-row button[data-gc]');
+  var msg = {
+    config: '配置变更通知 → Gossip（可靠广播/最终收敛）即可，无需全序',
+    fifo: '只需同一发送者顺序 → FIFO 广播足够，无需全局排序',
+    total: '状态机复制（日志）→ 需要原子广播（全序 + 原子性），用 Zab / Raft / Multi-Paxos'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-gc')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
