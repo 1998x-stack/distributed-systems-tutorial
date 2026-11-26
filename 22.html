@@ -70,10 +70,11 @@
     </nav>
     <main class="main-content" id="content">
         <a class="skip-link" href="#content">跳转至正文</a>
+<article>
 
 <header class="article-header">
     <h1>分布式训练实战：DDP、ZeRO / FSDP 与混合精度</h1>
-    <p class="dek">从理论到代码：用 PyTorch DDP 启动多卡训练、用 ZeRO/FSDP 突破显存瓶颈、用 BF16/FP16 梓取算力、用梯度累积平衡通信与计算，并附上 NCCL 死锁、OOM、通信瓶颈的排查清单。</p>
+    <p class="dek">从理论到代码：用 PyTorch DDP 启动多卡训练、用 ZeRO/FSDP 突破显存瓶颈、用 BF16/FP16 榨取算力、用梯度累积平衡通信与计算，并附上 NCCL 死锁、OOM、通信瓶颈的排查清单。</p>
 </header>
 
         <p>前三章我们深入探讨了并行计算模型、数据并行、模型并行和流水线并行的理论。但理论是灰色的，真正的考验在于：<strong>这些知识能不能落地？</strong>当你的模型在单卡上OOM、当你发现8卡训练的加速比只有3倍、当你的NCCL报"不可预知的错误"——光懂理论是不够的。</p>
@@ -515,6 +516,7 @@ for i, batch in enumerate(dataloader):
             <a href="index.html">📖 返回目录</a>
             <a href="23.html">下一章 →</a>
         </div>
+    </article>
     </main>
 </div>
 </div>
