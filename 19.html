@@ -70,6 +70,7 @@
     </nav>
     <main class="main-content" id="content">
         <a class="skip-link" href="#content">跳转至正文</a>
+<article>
 
 <header class="article-header">
     <h1>并行计算模型：BSP、A-BSP 与混合同步</h1>
@@ -242,15 +243,15 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 <figure>
   <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-bsp3-title fig-bsp3-desc" xmlns="http://www.w3.org/2000/svg">
     <title>BSP 与 A-BSP 的时间线对比</title>
-    <desc>BSP 中计算与通信串行，通信期间计算单元宅置；A-BSP 把 AllReduce 放到后台，与下一轮计算重叠，从而隐藏通信延迟。</desc>
+    <desc>BSP 中计算与通信串行，通信期间计算单元闲置；A-BSP 把 AllReduce 放到后台，与下一轮计算重叠，从而隐藏通信延迟。</desc>
     <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">计算与通信是否重叠，决定了可见延迟</text>
     <text x="30" y="66" font-size="12" font-weight="700" fill="#b91c1c">BSP（串行）</text>
     <rect x="40" y="78" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="103" text-anchor="middle" font-size="11" fill="#1e40af">计算梯度</text>
     <rect x="210" y="78" width="170" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="295" y="103" text-anchor="middle" font-size="11" fill="#0f6b6c">等待+AllReduce</text>
     <rect x="380" y="78" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="465" y="103" text-anchor="middle" font-size="11" fill="#1e40af">更新参数</text>
-    <rect x="550" y="78" width="170" height="40" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="635" y="103" text-anchor="middle" font-size="11" fill="#64748b">宅置等待</text>
-    <text x="295" y="140" text-anchor="middle" font-size="11" fill="#b91c1c">通信期间计算单元宅置（可见延迟大）</text>
+    <rect x="550" y="78" width="170" height="40" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="635" y="103" text-anchor="middle" font-size="11" fill="#64748b">闲置等待</text>
+    <text x="295" y="140" text-anchor="middle" font-size="11" fill="#b91c1c">通信期间计算单元闲置（可见延迟大）</text>
     <line x1="40" y1="158" x2="720" y2="158" stroke="#e2e8f0"/>
     <text x="30" y="188" font-size="12" font-weight="700" fill="#0f6b6c">A-BSP（重叠）</text>
     <rect x="40" y="200" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="225" text-anchor="middle" font-size="11" fill="#1e40af">计算梯度</text>
@@ -258,7 +259,7 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
     <rect x="210" y="200" width="150" height="40" rx="8" fill="#dbeafe" stroke="#2563eb" fill-opacity="0.85"/><text x="285" y="225" text-anchor="middle" font-size="11" fill="#1e40af">计算下一轮</text>
     <text x="380" y="258" text-anchor="middle" font-size="11" fill="#0f6b6c">通信移到后台 → 可见延迟降低（高速网下效果最明显）</text>
   </svg>
-  <figcaption>图 19-3：BSP 与 A-BSP 的时间线对比。BSP 严格执行“计算→等通信→更新”，通信期间计算单元宅置；A-BSP 允许在处理下一轮计算的同时，让 AllReduce 在后台进行，从而隐藏通信延迟。重叠能否生效取决于计算时间是否大于通信时间。</figcaption>
+  <figcaption>图 19-3：BSP 与 A-BSP 的时间线对比。BSP 严格执行“计算→等通信→更新”，通信期间计算单元闲置；A-BSP 允许在处理下一轮计算的同时，让 AllReduce 在后台进行，从而隐藏通信延迟。重叠能否生效取决于计算时间是否大于通信时间。</figcaption>
 </figure>
 
         <div class="highlight">
@@ -425,6 +426,7 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
             <a href="index.html">📖 返回目录</a>
             <a href="20.html">下一章 →</a>
         </div>
+    </article>
     </main>
 </div>
 </div>
