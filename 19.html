@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第19章 并行计算模型</title>
+    <title>第19章 并行计算模型 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -30,7 +56,7 @@
             <li><a href="16.html">第16章 分布式事务</a></li>
             <li><a href="17.html">第17章 Raft共识算法</a></li>
             <li><a href="18.html">第18章 Paxos与BFT</a></li>
-            <li><a href="19.html" class="active">第19章 并行计算模型</a></li>
+            <li><a href="19.html" class="active" aria-current="page">第19章 并行计算模型</a></li>
             <li><a href="20.html">第20章 数据并行</a></li>
             <li><a href="21.html">第21章 模型与流水线并行</a></li>
             <li><a href="22.html">第22章 分布式训练实战</a></li>
@@ -41,9 +67,14 @@
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第19章 并行计算模型</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+
+<header class="article-header">
+    <h1>并行计算模型：BSP、A-BSP 与混合同步</h1>
+    <p class="dek">加机器到底能快多少？从 BSP 的超级步与代价模型 w+g·h+l，到 A-BSP 的计算-通信重叠，再到混合同步与掉队者问题——本章给出定量回答。</p>
+</header>
 
         <p>想象一下这样的场景：你接到了一个任务——在10万亿条用户行为数据上训练一个推荐模型。单机跑一遍需要三个月。你的CTO走过来说："下周一上线。"这时候你只有一条出路：<strong>把问题拆开，让多台机器一起算</strong>。</p>
 
@@ -60,6 +91,29 @@
         </ul>
 
         <p>这种"算一会儿、通一会儿、等一会儿"的节奏，就像军队操练时的齐步走——每个人都按同样的节拍前进。</p>
+
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-bsp1-title fig-bsp1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>BSP 超级步的三个阶段</title>
+    <desc>每个超级步依次包含本地计算、全局通信与路障同步三个阶段；每个处理器都必须到达路障后才能进入下一个超级步。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">超级步（Superstep）的“算一会儿、通一会儿、等一会儿”</text>
+    <rect x="50" y="60" width="130" height="46" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="115" y="89" text-anchor="middle" font-size="12" fill="#1e40af">本地计算</text>
+    <rect x="180" y="60" width="110" height="46" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="235" y="89" text-anchor="middle" font-size="12" fill="#0f6b6c">全局通信</text>
+    <rect x="290" y="60" width="50" height="46" rx="8" fill="#fde68a" stroke="#d97706"/><text x="315" y="89" text-anchor="middle" font-size="11" fill="#92400e">路障</text>
+    <rect x="380" y="60" width="130" height="46" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="445" y="89" text-anchor="middle" font-size="12" fill="#1e40af">本地计算</text>
+    <rect x="510" y="60" width="110" height="46" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="565" y="89" text-anchor="middle" font-size="12" fill="#0f6b6c">全局通信</text>
+    <rect x="620" y="60" width="50" height="46" rx="8" fill="#fde68a" stroke="#d97706"/><text x="645" y="89" text-anchor="middle" font-size="11" fill="#92400e">路障</text>
+    <line x1="340" y1="50" x2="340" y2="130" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="670" y1="50" x2="670" y2="130" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="200" y="150" text-anchor="middle" font-size="11" fill="#53676d">超级步 k</text>
+    <text x="525" y="150" text-anchor="middle" font-size="11" fill="#53676d">超级步 k+1</text>
+    <text x="380" y="186" text-anchor="middle" font-size="11" fill="#334155">T_superstep = w + g·h + l</text>
+    <text x="380" y="212" text-anchor="middle" font-size="11" fill="#53676d">w 本地计算 · g·h 通信耗时 · l 同步延迟；所有处理器到齐才能进入下一步</text>
+    <text x="380" y="238" text-anchor="middle" font-size="11" fill="#53676d">“等一会儿”既是编程模型的简化，也是“掉队者”拖慢全局的根源</text>
+  </svg>
+  <figcaption>图 19-1：BSP 超级步的三个阶段。一个超级步由本地计算、全局通信、路障同步组成，所有处理器必须到达路障后才以相同节拍进入下一个超级步。这种“停等”结构让编程模型简单，但也把最慢节点的等待代价摊到全局。</figcaption>
+</figure>
 
         <h3>BSP的代价模型</h3>
 
@@ -112,6 +166,30 @@
 
         <p>实际的加速比曲线通常呈现"先线性、后次线性、最后饱和"的形状。这也就是著名的<strong>Amdahl定律</strong>在BSP框架下的具体表现。</p>
 
+<figure>
+  <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-bsp2-title fig-bsp2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>BSP 加速比随处理器数变化</title>
+    <desc>随着处理器数 p 增大，实际加速比先接近线性、随后增长放缓并逐渐饱和，偏离理想线性加速；效率随之下降。</desc>
+    <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">BSP 示例参数下的加速比曲线（源自本节 Python 示例输出）</text>
+    <line x1="80" y1="220" x2="700" y2="220" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="80" y1="220" x2="80" y2="44" stroke="#94a3b8" stroke-width="2"/>
+    <text x="40" y="50" font-size="11" fill="#53676d">S</text>
+    <g font-size="10" fill="#53676d" text-anchor="middle">
+      <text x="80" y="238">1</text><text x="173" y="238">2</text><text x="267" y="238">4</text><text x="360" y="238">8</text><text x="453" y="238">16</text><text x="547" y="238">32</text><text x="640" y="238">64</text>
+    </g>
+    <text x="380" y="258" text-anchor="middle" font-size="11" fill="#53676d">处理器数 p（对数刻度）</text>
+    <line x1="80" y1="207" x2="425" y2="50" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="330" y="70" font-size="11" fill="#53676d">理想线性加速</text>
+    <polyline points="80,207 173,196 267,179 360,153 453,121 547,90 640,65" fill="none" stroke="#2563eb" stroke-width="3"/>
+    <g fill="#2563eb">
+      <circle cx="80" cy="207" r="4"/><circle cx="173" cy="196" r="4"/><circle cx="267" cy="179" r="4"/><circle cx="360" cy="153" r="4"/><circle cx="453" cy="121" r="4"/><circle cx="547" cy="90" r="4"/><circle cx="640" cy="65" r="4"/>
+    </g>
+    <text x="453" y="112" text-anchor="middle" font-size="11" fill="#1e40af">实际加速比（先线性、后次线性、最后饱和）</text>
+  </svg>
+  <figcaption>图 19-2：BSP 加速比随处理器数的变化。虚线为理想线性加速 S=p，实线为示例参数（W=1000、g=0.1、h=50、l=0.5）下的实际加速比：前期接近线性，随后因通信与同步开销增长而放缓并趋于饱和。点位取自本节 Python 示例的打印结果，用于说明趋势而非精确基准。</figcaption>
+</figure>
+
         <pre><code>def bsp_speedup(W, p, g, h, l):
     """计算BSP模型下的加速比"""
     t_seq = W
@@ -132,6 +210,19 @@ for p in [1, 2, 4, 8, 16, 32, 64]:
 # p=32, 加速比=9.98, 效率=31.2%
 # p=64, 加速比=11.86, 效率=18.5%</code></pre>
 
+<h3>交互：示例参数下的加速比</h3>
+<p>点选处理器数 p，观察加速比与效率（与上面代码输出一致）：</p>
+<div class="gc-status" id="bspStatus" aria-live="polite">p=1：加速比=1.00，效率=100.0%</div>
+<div class="control-row" role="group" aria-label="BSP 加速比演示">
+  <button type="button" data-bsp="1" aria-pressed="true">p=1</button>
+  <button type="button" data-bsp="2">p=2</button>
+  <button type="button" data-bsp="4">p=4</button>
+  <button type="button" data-bsp="8">p=8</button>
+  <button type="button" data-bsp="16">p=16</button>
+  <button type="button" data-bsp="32">p=32</button>
+  <button type="button" data-bsp="64">p=64</button>
+</div>
+
         <h2>19.3 A-BSP：异步BSP与计算-通信重叠</h2>
 
         <p>BSP模型的同步路障虽然让编程模型变得简单，但也带来了严重的性能问题——<strong>所有处理器必须等最慢的那个完成</strong>。为了解决这个问题，研究者提出了A-BSP（Asynchronous BSP）模型。</p>
@@ -147,6 +238,28 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 
 延迟减少：在100Gbps网络下，A-BSP可以将梯度聚合的"可见延迟"减少约60%
 关键在于：通信发生在后台，计算不需要等通信完全结束</code></pre>
+
+<figure>
+  <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-bsp3-title fig-bsp3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>BSP 与 A-BSP 的时间线对比</title>
+    <desc>BSP 中计算与通信串行，通信期间计算单元宅置；A-BSP 把 AllReduce 放到后台，与下一轮计算重叠，从而隐藏通信延迟。</desc>
+    <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">计算与通信是否重叠，决定了可见延迟</text>
+    <text x="30" y="66" font-size="12" font-weight="700" fill="#b91c1c">BSP（串行）</text>
+    <rect x="40" y="78" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="103" text-anchor="middle" font-size="11" fill="#1e40af">计算梯度</text>
+    <rect x="210" y="78" width="170" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="295" y="103" text-anchor="middle" font-size="11" fill="#0f6b6c">等待+AllReduce</text>
+    <rect x="380" y="78" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="465" y="103" text-anchor="middle" font-size="11" fill="#1e40af">更新参数</text>
+    <rect x="550" y="78" width="170" height="40" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="635" y="103" text-anchor="middle" font-size="11" fill="#64748b">宅置等待</text>
+    <text x="295" y="140" text-anchor="middle" font-size="11" fill="#b91c1c">通信期间计算单元宅置（可见延迟大）</text>
+    <line x1="40" y1="158" x2="720" y2="158" stroke="#e2e8f0"/>
+    <text x="30" y="188" font-size="12" font-weight="700" fill="#0f6b6c">A-BSP（重叠）</text>
+    <rect x="40" y="200" width="170" height="40" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="225" text-anchor="middle" font-size="11" fill="#1e40af">计算梯度</text>
+    <rect x="210" y="200" width="340" height="40" rx="8" fill="#d6f1eb" stroke="#147f80"/><text x="380" y="225" text-anchor="middle" font-size="11" fill="#0f6b6c">后台 AllReduce（与下一轮重叠）</text>
+    <rect x="210" y="200" width="150" height="40" rx="8" fill="#dbeafe" stroke="#2563eb" fill-opacity="0.85"/><text x="285" y="225" text-anchor="middle" font-size="11" fill="#1e40af">计算下一轮</text>
+    <text x="380" y="258" text-anchor="middle" font-size="11" fill="#0f6b6c">通信移到后台 → 可见延迟降低（高速网下效果最明显）</text>
+  </svg>
+  <figcaption>图 19-3：BSP 与 A-BSP 的时间线对比。BSP 严格执行“计算→等通信→更新”，通信期间计算单元宅置；A-BSP 允许在处理下一轮计算的同时，让 AllReduce 在后台进行，从而隐藏通信延迟。重叠能否生效取决于计算时间是否大于通信时间。</figcaption>
+</figure>
 
         <div class="highlight">
             <strong>A-BSP的适用条件：</strong>计算-通信重叠要求计算时间大于通信时间。如果通信时间远大于计算时间（比如在慢速网络上），重叠的效果就有限。A-BSP在高速网络（InfiniBand、NVLink）环境下效果最佳。
@@ -265,6 +378,27 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 
         <p>问题出在<strong>"掉队者"（Straggler）现象</strong>：512块GPU中，总有那么几块因为散热差异（靠近空调出风口的GPU温度低、频率高；靠近热通道的GPU温度高、频率稍降）导致计算速度慢了一点点。BSP的路障同步强制所有GPU等最慢的那几块，快GPU每一轮都要空转等待10-30毫秒。512块GPU累积下来，30%的性能就这么浪费了。</p>
 
+<figure>
+  <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-bsp4-title fig-bsp4-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>路障同步下的掉队者问题</title>
+    <desc>多个处理器计算快慢略有差异，但路障同步要求全部到位才能进入下一步，快处理器在路障前空转等待最慢的那个。</desc>
+    <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">路障同步：最快的处理器也要等最慢的那个</text>
+    <g font-size="11" fill="#334155">
+      <text x="30" y="88">GPU 1</text><text x="30" y="122">GPU 2</text><text x="30" y="156">GPU 3</text><text x="30" y="190">GPU 4</text><text x="30" y="224">GPU 5</text>
+    </g>
+    <rect x="90" y="72" width="370" height="24" rx="5" fill="#dbeafe" stroke="#2563eb"/><rect x="460" y="72" width="120" height="24" fill="#fee2e2"/>
+    <rect x="90" y="106" width="400" height="24" rx="5" fill="#dbeafe" stroke="#2563eb"/><rect x="490" y="106" width="90" height="24" fill="#fee2e2"/>
+    <rect x="90" y="140" width="490" height="24" rx="5" fill="#fca5a5" stroke="#b91c1c"/><text x="335" y="157" text-anchor="middle" font-size="11" fill="#7f1d1d">复用+散热差异，慢一点点</text>
+    <rect x="90" y="174" width="420" height="24" rx="5" fill="#dbeafe" stroke="#2563eb"/><rect x="510" y="174" width="70" height="24" fill="#fee2e2"/>
+    <rect x="90" y="208" width="440" height="24" rx="5" fill="#dbeafe" stroke="#2563eb"/><rect x="530" y="208" width="50" height="24" fill="#fee2e2"/>
+    <line x1="580" y1="60" x2="580" y2="240" stroke="#d97706" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="588" y="54" font-size="11" fill="#92400e">路障（Barrier）</text>
+    <text x="380" y="258" text-anchor="middle" font-size="11" fill="#b91c1c">粉色区域 = 空转等待；每轮 10–30ms，512 卡累积可达 ~30% 性能损失</text>
+  </svg>
+  <figcaption>图 19-4：路障同步下的“掉队者”（Straggler）问题。处理器间的微小速度差异（散热、频率、内存带宽等）会在每个路障前放大：快处理器必须空转等待最慢的一个。图中耗时差异为<strong>教学示意</strong>，用于说明为何 BSP 会因“最慢节点决定全局速度”而损失吞吐。</figcaption>
+</figure>
+
         <p>解决方案：</p>
         <ul>
             <li>短期——改用A-BSP模式，让计算和通信重叠，减少显式路障等待</li>
@@ -278,13 +412,35 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 
         <p>这一章我们探讨了并行计算的核心模型：BSP的超级步范式、它的数学代价模型、A-BSP如何通过计算-通信重叠来隐藏延迟、以及混合同步策略在工程中的灵活运用。你看到的BSP代价模型g×h+l，在实际的分布式训练中会直接体现为AllReduce的通信开销——这正是下一章<strong>数据并行</strong>要深入讨论的主题。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Leslie G. Valiant, <em>A Bridging Model for Parallel Computation</em>, Communications of the ACM, 1990——BSP 模型的原始提出。</li>
+  <li>G. Bilardi 等关于 A-BSP / 异步 BSP 的后续研究（1990s）。</li>
+  <li>David Culler 等, LogP 模型（LogP: Towards a Realistic Model of Parallel Computation, 1993）。</li>
+  <li>说明：本章的数值示例（示例参数下的加速比与掉队者开销）为教学用示意，用于说明趋势，不代表实测基准。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="18.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="20.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('bspStatus');
+  var btns = document.querySelectorAll('.control-row button[data-bsp]');
+  var data = { '1': [1.00, 100.0], '2': [1.81, 90.5], '4': [3.14, 78.5], '8': [5.12, 64.0], '16': [7.57, 47.3], '32': [9.98, 31.2], '64': [11.86, 18.5] };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      var p = b.getAttribute('data-bsp');
+      el.textContent = 'p=' + p + '：加速比=' + data[p][0].toFixed(2) + '，效率=' + data[p][1].toFixed(1) + '%';
+    };
+  });
+})();
+</script>
 </body>
 </html>
