@@ -3,13 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第24章 可观测性</title>
+    <title>第24章 可观测性 — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        .control-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 0; align-items: center; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .gc-status { min-height: 1.5em; font-weight: 600; color: #1e3a5f; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } .control-row { display: none !important; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -35,20 +61,53 @@
             <li><a href="21.html">第21章 模型与流水线并行</a></li>
             <li><a href="22.html">第22章 分布式训练实战</a></li>
             <li><a href="23.html">第23章 Docker与K8s编排</a></li>
-            <li><a href="24.html" class="active">第24章 可观测性</a></li>
+            <li><a href="24.html" class="active" aria-current="page">第24章 可观测性</a></li>
             <li><a href="25.html">第25章 调试与压测</a></li>
             <li><a href="26.html">第26章 AI训练基础设施</a></li>
             <li><a href="27.html">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
 
-        <h2>第24章 可观测性</h2>
+<header class="article-header">
+    <h1>可观测性：Metrics、Tracing 与 Logging 的协同</h1>
+    <p class="dek">分布式系统里一次请求会穿越十几个服务，“监控”已经不够用了。本章拆解可观测性三大支柱、RED/USE 方法论、W3C Trace Context、Prometheus 的 Pull 模型与标签基数陷阱，以及告警分级与 SLI/SLO/SLA。</p>
+</header>
 
         <p>有一个流传很广的运维谚语："You can't fix what you can't see." 在单体应用时代，观察系统很简单——看一台机器的CPU和内存，翻一个日志文件。但在微服务和分布式系统里，一次用户请求可能穿越十几个服务、跨越多台机器、涉及不同的数据库和队列。这个时候，"监控"这个词已经不够用了，我们需要的是<strong>可观测性（Observability）</strong>。</p>
 
         <p>可观测性不是某个单一工具，而是三大支柱（Three Pillars）的协同作战：<strong>Metrics（指标）</strong>告诉你"系统是不是出问题了"；<strong>Tracing（追踪）</strong>告诉你"哪个环节慢了"；<strong>Logging（日志）</strong>告诉你"具体报了什么错"。这三者缺一不可，联合作战才能应对分布式系统的复杂性。</p>
+
+<figure>
+  <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-obs1-title fig-obs1-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>可观测性的三大支柱</title>
+    <desc>Metrics 回答“系统是不是出问题了”，Tracing 回答“哪个环节慢了”，Logging 回答“具体报了什么错”。</desc>
+    <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">三大支柱：各回答一个不同的问题</text>
+    <rect x="40" y="56" width="210" height="150" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="145" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">Metrics 指标</text>
+    <text x="145" y="118" text-anchor="middle" font-size="11" fill="#334155">系统是不是出问题了？</text>
+    <text x="145" y="142" text-anchor="middle" font-size="10" fill="#53676d">速率 / 错误 / 延迟</text>
+    <text x="145" y="160" text-anchor="middle" font-size="10" fill="#53676d">低成本、高聚合</text>
+    <text x="145" y="186" text-anchor="middle" font-size="10" fill="#1e40af">Prometheus / Grafana</text>
+    <rect x="275" y="56" width="210" height="150" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="380" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6b6c">Tracing 追踪</text>
+    <text x="380" y="118" text-anchor="middle" font-size="11" fill="#334155">哪个环节慢了？</text>
+    <text x="380" y="142" text-anchor="middle" font-size="10" fill="#53676d">Trace → Span DAG</text>
+    <text x="380" y="160" text-anchor="middle" font-size="10" fill="#53676d">跨服务链路视图</text>
+    <text x="380" y="186" text-anchor="middle" font-size="10" fill="#0f6b6c">Jaeger / OpenTelemetry</text>
+    <rect x="510" y="56" width="210" height="150" rx="12" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+    <text x="615" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Logging 日志</text>
+    <text x="615" y="118" text-anchor="middle" font-size="11" fill="#334155">具体报了什么错？</text>
+    <text x="615" y="142" text-anchor="middle" font-size="10" fill="#53676d">结构化字段 + trace_id</text>
+    <text x="615" y="160" text-anchor="middle" font-size="10" fill="#53676d">可搜索的详情</text>
+    <text x="615" y="186" text-anchor="middle" font-size="10" fill="#92400e">ELK / Filebeat</text>
+    <text x="380" y="234" text-anchor="middle" font-size="11" fill="#53676d">用 trace_id 把三者串起来：指标发现异常 → 追踪定位环节 → 日志确认原因</text>
+  </svg>
+  <figcaption>图 24-1：可观测性的三大支柱。Metrics 回答“系统是不是出问题了”，Tracing 回答“哪个环节慢了”，Logging 回答“具体报了什么错”。单看任何一个都可能让人在原地打转；把 trace_id 同时写进 Trace 与结构化日志，才能把三者串成一条排障链路。</figcaption>
+</figure>
 
         <h2>Metrics：量化一切</h2>
 
@@ -93,6 +152,29 @@
             版本         trace-id (16字节)            span-id (8字节)  标志</code></pre>
 
         <p>当一个请求经过Service A，A生成一个Span并把这个Header传给Service B；B接收后提取trace-id，把自己创建的新span挂在同一个trace树上。整个请求路径最终形成一棵<strong>Trace→Span DAG</strong>，每个Span记录了开始时间、结束时间、调用方和被调用方的信息。</p>
+
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-obs2-title fig-obs2-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>Trace Context 的传播与 Span 树</title>
+    <desc>Service A 生成 trace-id 并把它随 traceparent 头传给 B，B 再传给 C；各服务各自创建 span，挂在同一个 trace 上形成树。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">一次请求 = 一棵 Trace / Span 树</text>
+    <rect x="50" y="54" width="150" height="50" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="77" text-anchor="middle" font-size="12" fill="#1e40af">Service A</text><text x="125" y="94" text-anchor="middle" font-size="10" fill="#53676d">生成 trace-id</text>
+    <rect x="305" y="54" width="150" height="50" rx="10" fill="#d6f1eb" stroke="#147f80"/><text x="380" y="77" text-anchor="middle" font-size="12" fill="#0f6b6c">Service B</text><text x="380" y="94" text-anchor="middle" font-size="10" fill="#53676d">继承 trace-id, 新 span</text>
+    <rect x="560" y="54" width="150" height="50" rx="10" fill="#fde68a" stroke="#d97706"/><text x="635" y="77" text-anchor="middle" font-size="12" fill="#92400e">Service C</text><text x="635" y="94" text-anchor="middle" font-size="10" fill="#53676d">再挂一个 span</text>
+    <path d="M200 79 H303" stroke="#0f172a" stroke-width="2" marker-end="url(#ob2a)"/><text x="252" y="70" text-anchor="middle" font-size="10" fill="#334155">traceparent</text>
+    <path d="M455 79 H558" stroke="#0f172a" stroke-width="2" marker-end="url(#ob2a)"/><text x="507" y="70" text-anchor="middle" font-size="10" fill="#334155">traceparent</text>
+    <line x1="125" y1="140" x2="635" y2="140" stroke="#94a3b8" stroke-width="2"/>
+    <g>
+      <rect x="50" y="152" width="270" height="26" rx="5" fill="#2563eb"/><text x="185" y="170" text-anchor="middle" font-size="11" fill="#fff">span A（后端 4.8s）</text>
+      <rect x="305" y="186" width="240" height="26" rx="5" fill="#147f80"/><text x="425" y="204" text-anchor="middle" font-size="11" fill="#fff">span B（gRPC 4.5s）</text>
+      <rect x="490" y="220" width="160" height="26" rx="5" fill="#d97706"/><text x="570" y="238" text-anchor="middle" font-size="11" fill="#fff">span C（4.4s）</text>
+    </g>
+    <text x="40" y="170" font-size="10" fill="#53676d">A</text>
+    <defs><marker id="ob2a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f172a"/></marker></defs>
+  </svg>
+  <figcaption>图 24-2：Trace Context 的传播与 Span 树。Service A 生成 trace-id 并通过 <code>traceparent</code> 头传给 B，B 再传给 C；每个服务各自创建 span 并挂在同一 trace 上，形成父子嵌套的时间线。图中耗时为<strong>教学示意</strong>，用于展示如何从火焰图逐层下钻定位到最慢的 span。</figcaption>
+</figure>
 
         <h3>Jaeger架构</h3>
 
@@ -152,6 +234,15 @@ span.SetAttributes(
             <li><strong>结论：</strong>inventory-service的数据库连接池太小，被突发流量打满了。修复方案：调整连接池上限并增加实例数。</li>
         </ol>
 
+<h3>交互：三大支柱排障链条</h3>
+<p>按顺序点选，观察每一步回答的问题（与上文排障实战一致）：</p>
+<div class="gc-status" id="obsStatus" aria-live="polite">① Metrics：告警响起——订单服务 P99 延迟从 50ms 升到 5s</div>
+<div class="control-row" role="group" aria-label="三大支柱排障演示">
+  <button type="button" data-obs="metrics" aria-pressed="true">① Metrics</button>
+  <button type="button" data-obs="tracing">② Tracing</button>
+  <button type="button" data-obs="logging">③ Logging</button>
+</div>
+
         <div class="tip">
             <strong>关键思路：</strong>永远不要只依赖一个数据源。Metrics告诉你"是什么"，Tracing告诉你"在哪里"，Logging告诉你"为什么"——三个步骤缺一环都可能让你在原地打转。
         </div>
@@ -191,19 +282,67 @@ span.SetAttributes(
 
         <p>类似的教训：不要把 <code>request_id</code>、<code>email</code>、<code>ip_address</code> 作为标签。这些应该放在日志或者Trace里。标签设计原则是：基数越低的标签越适合做Prometheus标签（如 <code>status_code</code>、<code>method</code>、<code>endpoint</code>），几十个值以内的最佳。</p>
 
+<figure>
+  <svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-obs3-title fig-obs3-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>标签基数与时间序列数量</title>
+    <desc>低基数标签（如方法、状态码）产生的序列可控；把 user_id、request_id 等高基数维度做成标签会让序列数量爆炸，拖埪 Prometheus 内存。</desc>
+    <rect width="760" height="240" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">标签基数：序列数量随维度相乘而爆炸</text>
+    <rect x="40" y="50" width="330" height="150" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="205" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">推荐：低基数标签</text>
+    <text x="205" y="108" text-anchor="middle" font-size="11" fill="#334155">method（个位数）</text>
+    <text x="205" y="130" text-anchor="middle" font-size="11" fill="#334155">status_code（十位数）</text>
+    <text x="205" y="152" text-anchor="middle" font-size="11" fill="#334155">endpoint（几十个）</text>
+    <text x="205" y="180" text-anchor="middle" font-size="11" fill="#0f6b6c">序列数 ≈ 个 × 十 × 几十，可控</text>
+    <rect x="390" y="50" width="330" height="150" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+    <text x="555" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">陷阱：高基数标签</text>
+    <text x="555" y="108" text-anchor="middle" font-size="11" fill="#334155">user_id（百万级）</text>
+    <text x="555" y="130" text-anchor="middle" font-size="11" fill="#334155">request_id（无限）</text>
+    <text x="555" y="152" text-anchor="middle" font-size="11" fill="#334155">email / ip_address</text>
+    <text x="555" y="180" text-anchor="middle" font-size="11" fill="#b91c1c">时间序列爆炸 → Prometheus OOM</text>
+    <text x="380" y="224" text-anchor="middle" font-size="11" fill="#53676d">高基数维度应放进日志或 Trace，而不是指标标签</text>
+  </svg>
+  <figcaption>图 24-3：标签基数与时间序列数量。Prometheus 的内存随“活跃时间序列数”增长，而序列数是各标签取值数量的乘积。把 <code>method</code>、<code>status_code</code>、<code>endpoint</code> 这类低基数维度做标签是合适的；把 <code>user_id</code>、<code>request_id</code>、<code>ip_address</code> 做成标签会让序列数爆炸，进而拖埪 Prometheus。</figcaption>
+</figure>
+
         <div class="warning">
             <strong>踩坑记录：</strong>另一个常见问题是Grafana Dashboard信息过载。每个团队都想把自己的指标放上去，最后Dashboard上几十个Panel，五颜六色，根本不知道看哪里。好的做法是建立"层级Dashboard"——第一层只有一个Panel：系统健康度总评（红/黄/绿）；第二层按服务拆开；第三层才是具体指标的详细视图。P0值班人员只需要看第一层。
         </div>
 
         <p>这一章我们详细讲解了可观测性的三大支柱——Metrics、Tracing、Logging——以及它们如何协同工作帮你排障。告警设计决定了你在故障发生时多久能知道，SLI/SLO/SLA决定了你承诺了什么样的服务质量。有了这些工具和方法，你的分布式系统才算真正"可观测"。下一章我们将进入一个更刺激的话题——<strong>调试与压测</strong>：当系统表现诡异、Bug难以复现的时候，我们怎么用混沌工程、故障注入和形式化验证来驯服分布式系统的复杂性？</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>Betsy Beyer 等, <em>Site Reliability Engineering</em>, O'Reilly, 2016——RED/USE 方法论、SLI/SLO、Burn Rate 告警。</li>
+  <li>W3C Recommendation, <em>Trace Context</em>, 2021, <a href="https://www.w3.org/TR/trace-context/">w3.org/TR/trace-context</a>——traceparent/tracestate 头格式。</li>
+  <li>OpenTelemetry 官方文档，<a href="https://opentelemetry.io/docs/">opentelemetry.io/docs</a>——跨语言 SDK 与自动插桩。</li>
+  <li>Prometheus / Jaeger 官方文档——Pull 模型与分布式追踪架构。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="23.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="25.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('obsStatus');
+  var btns = document.querySelectorAll('.control-row button[data-obs]');
+  var msg = {
+    metrics: '① Metrics：告警响起——订单服务 P99 延迟从 50ms 升到 5s',
+    tracing: '② Tracing：在 Jaeger 里挑一个慢 Trace，看到总耗时 4.8s，其中 4.5s 花在对 inventory-service 的调用上',
+    logging: '③ Logging：用 trace_id 搜日志，看到 inventory-service 报连接池耗尽——原因找到'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-obs')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
