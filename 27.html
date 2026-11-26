@@ -3,13 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>第27章 边缘计算与IoT</title>
+    <title>第27章 边缘计算与IoT — 分布式系统教程</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        body { margin: 0; }
+        .main-content h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; color: #0f172a; margin: 4px 0 6px; }
+        .dek { color: #53676d; font-size: 1rem; line-height: 1.7; margin: 0 0 1.2rem; }
+        .article-header { padding-bottom: .5rem; border-bottom: 1px solid #e6eeea; margin-bottom: 1.2rem; }
+        .skip-link { position: absolute; left: 1rem; top: -4rem; background: #0f172a; color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 9; }
+        .skip-link:focus { top: 1rem; }
+        figure { margin: 1.8rem 0; padding: 1rem; border: 1px solid #dce8e4; border-radius: 16px; background: #fff; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figcaption { font-size: .85rem; line-height: 1.7; color: #53676d; border-top: 1px solid #e6eeea; margin-top: .8rem; padding-top: .7rem; }
+        img, svg { max-width: 100%; }
+        .container > * { min-width: 0; }
+        .main-content { overflow-x: hidden; }
+        a { overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+            table { table-layout: fixed; width: 100%; }
+            table th, table td { overflow-wrap: anywhere; word-break: break-word; }
+            pre { max-width: 100%; overflow-x: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media print { figure { break-inside: avoid; } }
+    </style>
 </head>
 <body>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
+    <nav class="sidebar" aria-label="课程目录">
         <h3>🌐 课程目录</h3>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 什么是分布式系统</a></li>
@@ -38,12 +60,18 @@
             <li><a href="24.html">第24章 可观测性</a></li>
             <li><a href="25.html">第25章 调试与压测</a></li>
             <li><a href="26.html">第26章 AI训练基础设施</a></li>
-            <li><a href="27.html" class="active">第27章 边缘计算与IoT</a></li>
+            <li><a href="27.html" class="active" aria-current="page">第27章 边缘计算与IoT</a></li>
             <li><a href="28.html">第28章 综合实战项目</a></li>
         </ul>
-    </div>
-    <div class="main-content">
-        <h2>第27章 边缘计算与IoT</h2>
+    </nav>
+    <main class="main-content" id="content">
+        <a class="skip-link" href="#content">跳转至正文</a>
+<article>
+
+<header class="article-header">
+    <h1>边缘计算与IoT：把计算从云端推向万物</h1>
+    <p class="dek">不是所有计算都适合上云：自动驾驶要毫秒级响应，工厂设备要断网可用，医疗数据不能出本地。本章拆解端-边-云三层协同与任务卸载决策，讲清 MQTT 的发布/订阅与 QoS 级别、CoAP 的 Observe 模式，再到联邦学习 FedAvg 与信息物理系统。</p>
+</header>
 
         <p>同学们，这一章我们来聊聊一个正在发生的大趋势：<strong>计算正在从云端向万物延伸</strong>。过去十年，"上云"是主流叙事——把所有计算都搬到数据中心。但到了2026年，越来越多的人发现，有些计算不适合上云：自动驾驶需要毫秒级响应、工厂设备需要在断网条件下运行、医疗设备的数据不能传出本地网络。</p>
 
@@ -58,6 +86,37 @@
             <li><strong>边（Edge）</strong>：靠近数据源的轻量级计算节点，如5G基站内置服务器、工厂边缘网关、CDN节点。提供毫秒级响应和本地数据处理能力。</li>
             <li><strong>云（Cloud）</strong>：中心化的数据中心，提供海量算力、持久化存储和全局模型训练。</li>
         </ul>
+
+<figure>
+  <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-edge-title fig-edge-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>端-边-云三层协同架构</title>
+    <desc>数据在端侧采集，在边侧做实时推理与本地处理，仅将需要的部分上行到云端用于全局训练与持久化。</desc>
+    <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">端 - 边 - 云三层协同</text>
+    <rect x="60" y="55" width="640" height="62" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="90" y="82" font-size="13" font-weight="700" fill="#1e40af">端（Device）</text>
+    <text x="90" y="103" font-size="11" fill="#1e40af">传感器·摄像头·手机·车载 ECU｜&lt;1ms 本地处理｜数据不出设备</text>
+    <rect x="60" y="129" width="640" height="62" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="90" y="156" font-size="13" font-weight="700" fill="#0f6b6c">边（Edge）</text>
+    <text x="90" y="177" font-size="11" fill="#0f6b6c">5G 基站·边缘网关·CDN｜1-10ms 实时推理｜数据不出区域</text>
+    <rect x="60" y="203" width="640" height="62" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="90" y="230" font-size="13" font-weight="700" fill="#92400e">云（Cloud）</text>
+    <text x="90" y="251" font-size="11" fill="#92400e">中心数据中心｜50-200ms｜模型训练·全局聚合·持久化存储</text>
+    <path d="M380 203 V193" stroke="#92400e" stroke-width="2" marker-end="url(#edge-ar)"/>
+    <path d="M420 193 V203" stroke="#0f6b6c" stroke-width="2" marker-end="url(#edge-ar2)"/>
+    <path d="M380 129 V119" stroke="#147f80" stroke-width="2" marker-end="url(#edge-ar2)"/>
+    <path d="M420 119 V129" stroke="#2563eb" stroke-width="2" marker-end="url(#edge-ar3)"/>
+    <text x="500" y="200" font-size="10" fill="#92400e">上行：非敏感聚合</text>
+    <text x="500" y="126" font-size="10" fill="#1e40af">上行：原始事件</text>
+    <text x="230" y="290" text-anchor="middle" font-size="12" fill="#53676d">越靠近数据源：延迟越低、隐私越好、算力越小</text>
+    <defs>
+      <marker id="edge-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#92400e"/></marker>
+      <marker id="edge-ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0f6b6c"/></marker>
+      <marker id="edge-ar3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#2563eb"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 27-1：端-边-云三层各自承担不同职责。越靠近数据源，延迟越低、隐私越好，但算力越受限；云侧则负责海量训练与持久化。任务卸载决策就是在延迟、带宽成本、隐私与电量之间做权衡。</figcaption>
+</figure>
 
         <p>在这个模型中，一个核心问题是<strong>任务卸载决策（Task Offloading）</strong>——一个计算任务应该在端上处理、卸载到边缘、还是上传到云端？决策的依据是延迟要求、带宽成本、数据隐私和设备电量多因素的权衡。</p>
 
@@ -114,6 +173,41 @@
             <li>其他设备作为Subscriber订阅感兴趣的主题</li>
             <li>Broker（代理服务器）负责消息路由和分发</li>
         </ul>
+
+<figure>
+  <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-mqtt-title fig-mqtt-desc" xmlns="http://www.w3.org/2000/svg">
+    <title>MQTT 的发布-订阅模型</title>
+    <desc>发布者只向 Broker 发布主题消息，订阅者只向 Broker 订阅感兴趣的主题，双方彼此解耦，无需知道对方存在。</desc>
+    <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
+    <text x="380" y="34" text-anchor="middle" font-size="14" fill="#0f172a">发布-订阅：两端只与 Broker 对话</text>
+    <rect x="300" y="100" width="160" height="60" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="380" y="127" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">Broker</text>
+    <text x="380" y="145" text-anchor="middle" font-size="10" fill="#1e40af">主题路由 / QoS 管理</text>
+    <rect x="60" y="60" width="150" height="52" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="135" y="82" text-anchor="middle" font-size="12" fill="#92400e">Publisher A</text>
+    <text x="135" y="99" text-anchor="middle" font-size="10" fill="#92400e">topic: factory/temp</text>
+    <rect x="60" y="150" width="150" height="52" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="135" y="172" text-anchor="middle" font-size="12" fill="#92400e">Publisher B</text>
+    <text x="135" y="189" text-anchor="middle" font-size="10" fill="#92400e">topic: factory/humid</text>
+    <rect x="550" y="60" width="150" height="52" rx="10" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="625" y="82" text-anchor="middle" font-size="12" fill="#0f6b6c">Subscriber X</text>
+    <text x="625" y="99" text-anchor="middle" font-size="10" fill="#0f6b6c">订阅 factory/#</text>
+    <rect x="550" y="150" width="150" height="52" rx="10" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
+    <text x="625" y="172" text-anchor="middle" font-size="12" fill="#0f6b6c">Subscriber Y</text>
+    <text x="625" y="189" text-anchor="middle" font-size="10" fill="#0f6b6c">订阅 factory/temp</text>
+    <path d="M210 90 L298 118" stroke="#d97706" stroke-width="2" marker-end="url(#mqtt-ar)"/>
+    <path d="M210 176 L298 142" stroke="#d97706" stroke-width="2" marker-end="url(#mqtt-ar)"/>
+    <path d="M462 118 L548 90" stroke="#147f80" stroke-width="2" marker-end="url(#mqtt-ar2)"/>
+    <path d="M462 142 L548 176" stroke="#147f80" stroke-width="2" marker-end="url(#mqtt-ar2)"/>
+    <text x="250" y="240" text-anchor="middle" font-size="11" fill="#92400e">发布（PUBLISH）</text>
+    <text x="510" y="240" text-anchor="middle" font-size="11" fill="#0f6b6c">推送（DELIVER）</text>
+    <defs>
+      <marker id="mqtt-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#d97706"/></marker>
+      <marker id="mqtt-ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#147f80"/></marker>
+    </defs>
+  </svg>
+  <figcaption>图 27-2：MQTT 的发布者与订阅者在时间、空间上完全解耦，只通过主题（Topic）与 Broker 交互。Broker 根据主题把消息分发给匹配的订阅者，QoS 级别决定投递的可靠性保障。</figcaption>
+</figure>
 
         <p>这种解耦让Publisher和Subscriber完全不需要知道对方的存在——它们只和Broker通信。这在海量IoT设备场景下至关重要。</p>
 
@@ -301,12 +395,21 @@ def federated_averaging(global_model, clients, rounds):
 
         <p>边缘计算和IoT的世界，本质上是分布式系统在物理世界的延伸——它让代码不再只运行在服务器上，而是嵌入到万物之中。下一章，也是本课程的最后一章，我们来做一件有仪式感的事：<strong>把前面27章学到的所有知识，串联成一个完整的分布式KV存储实战项目</strong>。从Raft到gRPC，从LSM-Tree到Docker部署，我们从头实现一个生产可用的系统。</p>
 
+<h2>延伸阅读与来源</h2>
+<ul>
+  <li>OASIS, <em>MQTT Version 5.0 / 3.1.1 Specification</em>：发布/订阅模型、Topic、QoS 0/1/2、遗嘱与保留消息，<a href="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html">docs.oasis-open.org/mqtt</a>。</li>
+  <li>RFC 7252, <em>The Constrained Application Protocol (CoAP)</em>：CON/NON/ACK/RST 消息类型与 Observe 选项，<a href="https://www.rfc-editor.org/rfc/rfc7252">rfc-editor.org/rfc/rfc7252</a>。</li>
+  <li>McMahan 等, <em>Communication-Efficient Learning of Deep Networks from Decentralized Data</em>（FedAvg 原始论文）, <a href="https://arxiv.org/abs/1602.05629">arXiv:1602.05629</a>。</li>
+  <li>EMQX 官方文档：分布式 MQTT 集群的节点共享订阅与路由，<a href="https://docs.emqx.com/">docs.emqx.com</a>。</li>
+</ul>
+
         <div class="footer-nav">
             <a href="26.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="28.html">下一章 →</a>
         </div>
-    </div>
+</article>
+    </main>
 </div>
 </div>
 </body>
