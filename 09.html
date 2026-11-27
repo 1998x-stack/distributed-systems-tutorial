@@ -95,8 +95,8 @@
 
 <figure>
   <svg viewBox="0 0 760 340" role="img" aria-labelledby="fig-mq1-title fig-mq1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>消息队列的三种核心模型</title>
-    <desc>Queue 为点对点，每条消息只被一个消费者处理；Topic 广播给所有订阅者；Stream 用分区日志被消费者组共享。</desc>
+    <title id="fig-mq1-title">消息队列的三种核心模型</title>
+    <desc id="fig-mq1-desc">Queue 为点对点，每条消息只被一个消费者处理；Topic 广播给所有订阅者；Stream 用分区日志被消费者组共享。</desc>
     <rect width="760" height="340" rx="16" fill="#f7fbf9"/>
     <text x="16" y="56" font-size="13" font-weight="700" fill="#0f172a">Queue</text>
     <text x="16" y="74" font-size="11" fill="#53676d">点对点</text>
@@ -150,8 +150,8 @@
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-mq2-title fig-mq2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Kafka 的主题、分区与副本</title>
-    <desc>一个 Topic 分成多个 Partition，每个 Partition 有一个 Leader 与若干 Follower 副本；生产者写入 Leader，消费者从 Leader 读取。</desc>
+    <title id="fig-mq2-title">Kafka 的主题、分区与副本</title>
+    <desc id="fig-mq2-desc">一个 Topic 分成多个 Partition，每个 Partition 有一个 Leader 与若干 Follower 副本；生产者写入 Leader，消费者从 Leader 读取。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Topic “orders” 被分成多个 Partition</text>
     <rect x="60" y="70" width="190" height="140" rx="12" fill="#f3e8ff" stroke="#7c3aed"/>
@@ -243,8 +243,8 @@
 
 <figure>
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-mq3-title fig-mq3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>消费者组再平衡前后的分区分配</title>
-    <desc>再平衡前 C1 消费 P0/P1、C2 消费 P2；C2 掉线后触发再平衡，C1 接管全部三个分区。</desc>
+    <title id="fig-mq3-title">消费者组再平衡前后的分区分配</title>
+    <desc id="fig-mq3-desc">再平衡前 C1 消费 P0/P1、C2 消费 P2；C2 掉线后触发再平衡，C1 接管全部三个分区。</desc>
     <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
     <text x="190" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">再平衡前</text>
     <text x="570" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6b6c">再平衡后</text>

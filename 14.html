@@ -106,8 +106,8 @@
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-nf1-title fig-nf1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>单路径与多路径传输的尾部延迟</title>
-    <desc>单路径 TCP 的有效延迟由唯一路径的 P99 尾部延迟决定；多路径把数据拆成多个子流，任一路径先到即可，有效延迟约等于多条路径的最小值。</desc>
+    <title id="fig-nf1-title">单路径与多路径传输的尾部延迟</title>
+    <desc id="fig-nf1-desc">单路径 TCP 的有效延迟由唯一路径的 P99 尾部延迟决定；多路径把数据拆成多个子流，任一路径先到即可，有效延迟约等于多条路径的最小值。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">为什么多路径能降低尾部延迟</text>
     <text x="30" y="72" font-size="12" font-weight="700" fill="#b91c1c">传统 TCP（单路径）</text>
@@ -154,8 +154,8 @@ DMSC 内容寻址:
 
 <figure>
   <svg viewBox="0 0 760 290" role="img" aria-labelledby="fig-nf2-title fig-nf2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>地址寻址与内容寻址的解析路径</title>
-    <desc>传统方式客户端先 DNS 解析出 IP 地址再到固定实例，实例崩溃后需等 TTL 与健康检查；内容寻址客户端直接请求服务前缀，网络层路由到最健康实例，崩溃后微秒级重路由。</desc>
+    <title id="fig-nf2-title">地址寻址与内容寻址的解析路径</title>
+    <desc id="fig-nf2-desc">传统方式客户端先 DNS 解析出 IP 地址再到固定实例，实例崩溃后需等 TTL 与健康检查；内容寻址客户端直接请求服务前缀，网络层路由到最健康实例，崩溃后微秒级重路由。</desc>
     <rect width="760" height="290" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">两种寻址方式的路由路径</text>
     <text x="30" y="62" font-size="12" font-weight="700" fill="#b45309">传统 IP 寻址</text>
@@ -203,8 +203,8 @@ DMSC 内容寻址:
 
 <figure>
   <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-nf3-title fig-nf3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>传统光纤与空芯光纤的传播速度与延迟</title>
-    <desc>光在玻璃中传播速度约为真空中光速的 67%，空芯光纤把光主要限制在空气中，速度接近真空光速，100km 单程延迟从约 0.49ms 降到约 0.33ms。</desc>
+    <title id="fig-nf3-title">传统光纤与空芯光纤的传播速度与延迟</title>
+    <desc id="fig-nf3-desc">光在玻璃中传播速度约为真空中光速的 67%，空芯光纤把光主要限制在空气中，速度接近真空光速，100km 单程延迟从约 0.49ms 降到约 0.33ms。</desc>
     <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
     <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">100 km 单程传播延迟（数值为已作简化的示意）</text>
     <text x="220" y="80" text-anchor="end" font-size="12" fill="#334155">传统单模光纤</text>
@@ -266,8 +266,8 @@ DMSC 内容寻址:
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-nf4-title fig-nf4-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>数据中心瓶颈从网络向电力迁移</title>
-    <desc>2010 年瓶颈是网络带宽，2018 年是 GPU 算力，2024 年是网络加电力，到 2026 年及以后电力供给成为主要瓶颈。</desc>
+    <title id="fig-nf4-title">数据中心瓶颈从网络向电力迁移</title>
+    <desc id="fig-nf4-desc">2010 年瓶颈是网络带宽，2018 年是 GPU 算力，2024 年是网络加电力，到 2026 年及以后电力供给成为主要瓶颈。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">单站点功耗与瓶颈资源的迁移</text>
     <line x1="70" y1="180" x2="700" y2="180" stroke="#94a3b8" stroke-width="2" marker-end="url(#nf4a)"/>

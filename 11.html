@@ -97,8 +97,8 @@
 
 <figure>
   <svg viewBox="0 0 760 350" role="img" aria-labelledby="fig-sm1-title fig-sm1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>服务网格的控制面与数据面</title>
-    <desc>控制面向数据面下发 xDS 配置而不处理业务流量；数据面由每个 Pod 旁的 Envoy Sidecar 组成，业务流量经 Sidecar 转发。</desc>
+    <title id="fig-sm1-title">服务网格的控制面与数据面</title>
+    <desc id="fig-sm1-desc">控制面向数据面下发 xDS 配置而不处理业务流量；数据面由每个 Pod 旁的 Envoy Sidecar 组成，业务流量经 Sidecar 转发。</desc>
     <rect width="760" height="350" rx="16" fill="#f7fbf9"/>
     <rect x="130" y="28" width="500" height="66" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
     <text x="380" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Control Plane · Pilot / Citadel / Galley</text>
@@ -175,8 +175,8 @@
 
 <figure>
   <svg viewBox="0 0 760 340" role="img" aria-labelledby="fig-sm2-title fig-sm2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>启用服务网格后一个请求的路径</title>
-    <desc>客户端应用把请求交给本侧 Envoy，经 mTLS 发到对端 Envoy，对端 Envoy 校验身份后转发给服务 B，响应沿同一路径返回。</desc>
+    <title id="fig-sm2-title">启用服务网格后一个请求的路径</title>
+    <desc id="fig-sm2-desc">客户端应用把请求交给本侧 Envoy，经 mTLS 发到对端 Envoy，对端 Envoy 校验身份后转发给服务 B，响应沿同一路径返回。</desc>
     <rect width="760" height="340" rx="16" fill="#f7fbf9"/>
     <text x="110" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">App A</text>
     <text x="300" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6b6c">Envoy A</text>
@@ -219,8 +219,8 @@
 
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-sm3-title fig-sm3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>配置下发：轮询热加载与 xDS 推送</title>
-    <desc>Nginx 热加载需等待检测到配置变化再 reload，约 200ms；xDS 通过 gRPC 订阅推送，约 15ms 生效。</desc>
+    <title id="fig-sm3-title">配置下发：轮询热加载与 xDS 推送</title>
+    <desc id="fig-sm3-desc">Nginx 热加载需等待检测到配置变化再 reload，约 200ms；xDS 通过 gRPC 订阅推送，约 15ms 生效。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="20" y="32" font-size="13" font-weight="700" fill="#0f172a">时间轴（单位 ms，数值为教学示意）</text>
     <line x1="180" y1="70" x2="720" y2="70" stroke="#94a3b8" stroke-width="2"/><text x="80" y="75" text-anchor="middle" font-size="12" fill="#b4552f">Nginx 轮询</text>

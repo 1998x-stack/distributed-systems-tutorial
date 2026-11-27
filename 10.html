@@ -107,8 +107,8 @@
 
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-g-title fig-g-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Gossip 感染式传播：fanout=2 的树状扩散</title>
-    <desc>第 0 轮 1 个节点，每个新获知节点在下一轮随机选 2 个节点传播，新增节点数逐轮翻倍（×2）。</desc>
+    <title id="fig-g-title">Gossip 感染式传播：fanout=2 的树状扩散</title>
+    <desc id="fig-g-desc">第 0 轮 1 个节点，每个新获知节点在下一轮随机选 2 个节点传播，新增节点数逐轮翻倍（×2）。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <g stroke="#94a3b8" stroke-width="2">
       <line x1="144" y1="160" x2="291" y2="95"/>
@@ -201,8 +201,8 @@
 
 <figure>
   <svg viewBox="0 0 760 360" role="img" aria-labelledby="fig-h-title fig-h-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>一致性哈希环：key 顺时针落到最近节点</title>
-    <desc>四个物理节点分布在哈希环上，key k 顺时针找到最近节点 N2；新增节点只迁移相邻区间。</desc>
+    <title id="fig-h-title">一致性哈希环：key 顺时针落到最近节点</title>
+    <desc id="fig-h-desc">四个物理节点分布在哈希环上，key k 顺时针找到最近节点 N2；新增节点只迁移相邻区间。</desc>
     <rect width="760" height="360" rx="16" fill="#f7fbf9"/>
     <circle cx="380" cy="180" r="130" fill="none" stroke="#94a3b8" stroke-width="2"/>
     <circle cx="380" cy="50" r="12" fill="#147f80"/><text x="380" y="30" text-anchor="middle" font-size="14" fill="#0f6b6c">N1</text>

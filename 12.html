@@ -103,8 +103,8 @@
 
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-h2-title fig-h2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>HTTP/1.1 与 HTTP/2 的多路复用</title>
-    <desc>HTTP/1.1 在同一连接上串行处理请求；HTTP/2 在一个连接上多路复用多个 Stream，但 TCP 丢包仍会阻塞所有 Stream。</desc>
+    <title id="fig-h2-title">HTTP/1.1 与 HTTP/2 的多路复用</title>
+    <desc id="fig-h2-desc">HTTP/1.1 在同一连接上串行处理请求；HTTP/2 在一个连接上多路复用多个 Stream，但 TCP 丢包仍会阻塞所有 Stream。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <text x="20" y="34" font-size="13" font-weight="700" fill="#0f172a">HTTP/1.1：一条连接一次一个请求（或开 6 条）</text>
     <line x1="60" y1="70" x2="700" y2="70" stroke="#94a3b8" stroke-width="2"/>
@@ -180,8 +180,8 @@ Client                          Server
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-q-title fig-q-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>TCP+TLS 与 QUIC 建连的往返次数</title>
-    <desc>TCP+TLS 1.3 首次建连需 2 RTT 才能发数据；QUIC 首次 1 RTT，再次连接可 0-RTT 直接发数据。</desc>
+    <title id="fig-q-title">TCP+TLS 与 QUIC 建连的往返次数</title>
+    <desc id="fig-q-desc">TCP+TLS 1.3 首次建连需 2 RTT 才能发数据；QUIC 首次 1 RTT，再次连接可 0-RTT 直接发数据。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="20" y="30" font-size="13" font-weight="700" fill="#0f172a">发第一个字节数据前的往返次数</text>
     <text x="20" y="76" font-size="12" fill="#b4552f">TCP + TLS 1.3</text>
@@ -235,8 +235,8 @@ Client                          Server
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-bbr-title fig-bbr-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>CUBIC 与 BBR 的拥塞控制行为</title>
-    <desc>CUBIC 把丢包当拥塞信号，发送速率呈锯齿状并在缓冲区积压；BBR 用实测带宽与最小 RTT 建模，速率更平滑。</desc>
+    <title id="fig-bbr-title">CUBIC 与 BBR 的拥塞控制行为</title>
+    <desc id="fig-bbr-desc">CUBIC 把丢包当拥塞信号，发送速率呈锯齿状并在缓冲区积压；BBR 用实测带宽与最小 RTT 建模，速率更平滑。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="200" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#b4552f">CUBIC（丢包驱动）</text>
     <text x="570" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6b6c">BBR（模型驱动）</text>

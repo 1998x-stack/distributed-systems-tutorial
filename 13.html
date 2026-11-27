@@ -99,8 +99,8 @@
 
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-gc1-title fig-gc1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>广播保证的层次递进</title>
-    <desc>从尽力广播到原子广播，保证逐层增强：送达、FIFO 顺序、因果顺序、全序，直到原子性；矩形条越长代表保证越强、代价与延迟也越大。</desc>
+    <title id="fig-gc1-title">广播保证的层次递进</title>
+    <desc id="fig-gc1-desc">从尽力广播到原子广播，保证逐层增强：送达、FIFO 顺序、因果顺序、全序，直到原子性；矩形条越长代表保证越强、代价与延迟也越大。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <text x="200" y="30" font-size="12" font-weight="700" fill="#0f172a">保证逐层增强 → 代价与延迟随之上升</text>
     <g font-size="12" fill="#1e293b">
@@ -173,8 +173,8 @@ Leader                              Follower
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-gc2-title fig-gc2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Zab 的两个阶段与 Zxid 结构</title>
-    <desc>Zab 先完成 Leader 选举（zxid 大者优先，获得多数派投票），再进入广播阶段：Leader 发 Proposal，收到多数 Ack 后发 Commit。Zxid 高 32 位为 epoch（任期），低 32 位为任期内计数器。</desc>
+    <title id="fig-gc2-title">Zab 的两个阶段与 Zxid 结构</title>
+    <desc id="fig-gc2-desc">Zab 先完成 Leader 选举（zxid 大者优先，获得多数派投票），再进入广播阶段：Leader 发 Proposal，收到多数 Ack 后发 Commit。Zxid 高 32 位为 epoch（任期），低 32 位为任期内计数器。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Zab：崩溃恢复的原子广播</text>
     <rect x="40" y="48" width="330" height="104" rx="12" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
@@ -237,8 +237,8 @@ Leader                              Follower
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-gc3-title fig-gc3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>多数派如何防止脑裂</title>
-    <desc>3 节点集群分为 2 与 1 时，多数派一侧能维持 Leader 并可写，少数派只读；2 节点集群分为 1 与 1 时，两侧都无法凑成多数派，集群不可写。</desc>
+    <title id="fig-gc3-title">多数派如何防止脑裂</title>
+    <desc id="fig-gc3-desc">3 节点集群分为 2 与 1 时，多数派一侧能维持 Leader 并可写，少数派只读；2 节点集群分为 1 与 1 时，两侧都无法凑成多数派，集群不可写。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">多数派（Quorum）如何防止脑裂</text>
     <text x="40" y="66" font-size="12" font-weight="700" fill="#075985">3 节点：2 | 1</text>
