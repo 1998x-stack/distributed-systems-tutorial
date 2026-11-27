@@ -19,6 +19,11 @@
         .container > * { min-width: 0; }
         .main-content { overflow-x: hidden; }
         a { overflow-wrap: anywhere; }
+        .control-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .control-row button:focus-visible { outline: 3px solid #94a3b8; outline-offset: 2px; }
+        .gc-status { background: #f1f5f9; border-left: 4px solid #475569; padding: .6rem .9rem; border-radius: 0 8px 8px 0; font-size: .95rem; line-height: 1.7; margin: .4rem 0 .2rem; }
         @media (max-width: 640px) {
             table { table-layout: fixed; width: 100%; }
             table th, table td { overflow-wrap: anywhere; word-break: break-word; }
@@ -127,6 +132,16 @@
   </svg>
   <figcaption>图 25-1：混沌工程不是随机搞破坏，而是一个可回退的科学实验循环——先量化“系统正常”，再假设故障下仍能维持稳态，用小爆炸半径注入故障并观察对比，任何异常都可立即熔断。</figcaption>
 </figure>
+
+        <h3>交互：逐级扩大爆炸半径</h3>
+        <p>点击不同范围，观察“影响面”与“是否能维持稳态假设”如何变化（与上文最小爆炸半径原则一致，为教学示意）：</p>
+        <div class="gc-status" id="chaosStatus" aria-live="polite">① 单 Pod：干掉一个副本，其余副本接管流量，稳态假设大概率成立</div>
+        <div class="control-row" role="group" aria-label="混沌实验爆炸半径演示">
+          <button type="button" data-scope="pod" aria-pressed="true">① 单 Pod</button>
+          <button type="button" data-scope="node">② 单节点</button>
+          <button type="button" data-scope="az">③ 单可用区</button>
+          <button type="button" data-scope="region">④ 多可用区</button>
+        </div>
 
         <div class="tip">
             <strong>Gameday演练：</strong>混沌工程实验最好定期以"Gameday"的形式进行——一个预先计划好的、团队成员都知晓的故障演练。比如每个季度的一个周五下午，安排一个专门的窗口做混沌实验，结束后做复盘总结。这样既不会吓到值班人员，又能系统地检验系统的韧性。
@@ -275,5 +290,23 @@ iptables -F OUTPUT</code></pre>
     </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('chaosStatus');
+  var btns = document.querySelectorAll('.control-row button[data-scope]');
+  var msg = {
+    pod: '① 单 Pod：干掉一个副本，其余副本接管流量，稳态假设大概率成立',
+    node: '② 单节点：一个节点上的多个 Pod 被驱逐，需要调度器重新分布——开始考验反亲和与 PDB',
+    az: '③ 单可用区：整个 AZ 失联，跨可用区副本数不足时可能触及容量红线',
+    region: '④ 多可用区：影响面最大，任何异常都应被“自动终止”熔断，回退到更小范围'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-scope')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
