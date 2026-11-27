@@ -228,8 +228,8 @@ for i in 0..N:
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-cb-title fig-cb-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>熔断器的三种状态与迁移</title>
-    <desc>Closed 在失败率超阈值后跳到 Open；Open 等待超时后进入 Half-Open；探测成功回到 Closed，失败则回到 Open。</desc>
+    <title id="fig-cb-title">熔断器的三种状态与迁移</title>
+    <desc id="fig-cb-desc">Closed 在失败率超阈值后跳到 Open；Open 等待超时后进入 Half-Open；探测成功回到 Closed，失败则回到 Open。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <circle cx="140" cy="130" r="56" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/><text x="140" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">Closed</text><text x="140" y="146" text-anchor="middle" font-size="11" fill="#0f6b6c">正常放行</text>
     <circle cx="380" cy="130" r="56" fill="#fbdada" stroke="#d06d4d" stroke-width="2"/><text x="380" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#b4552f">Open</text><text x="380" y="146" text-anchor="middle" font-size="11" fill="#b4552f">立即失败</text>
@@ -321,8 +321,8 @@ retryWithBackoff(() => fetch('/api/data'));</code></pre>
 
 <figure>
   <svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-bo-title fig-bo-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>指数退避与抖动</title>
-    <desc>每次失败后等待时间翻倍并叠加随机抖动，避免大量客户端同时重试造成惊群。</desc>
+    <title id="fig-bo-title">指数退避与抖动</title>
+    <desc id="fig-bo-desc">每次失败后等待时间翻倍并叠加随机抖动，避免大量客户端同时重试造成惊群。</desc>
     <rect width="760" height="240" rx="16" fill="#f7fbf9"/>
     <text x="20" y="34" font-size="14" font-weight="700" fill="#0f172a">延迟 = min(base·2^attempt, max) + 随机抖动</text>
     <line x1="60" y1="190" x2="720" y2="190" stroke="#94a3b8" stroke-width="2"/>
@@ -401,8 +401,8 @@ function handleCharge(req):
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-bucket-title fig-bucket-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>令牌桶与漏桶限流</title>
-    <desc>令牌桶以固定速率补充令牌，允许突发流量；漏桶以固定速率漏出请求，强制平滑流量。</desc>
+    <title id="fig-bucket-title">令牌桶与漏桶限流</title>
+    <desc id="fig-bucket-desc">令牌桶以固定速率补充令牌，允许突发流量；漏桶以固定速率漏出请求，强制平滑流量。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="190" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">令牌桶（允许突发）</text>
     <text x="570" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">漏桶（平滑流量）</text>

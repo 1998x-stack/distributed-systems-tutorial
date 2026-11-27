@@ -173,8 +173,8 @@
 
 <figure>
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-enc-title fig-enc-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>同一记录在 JSON 与 Protobuf 中的编码</title>
-    <desc>记录 id=123, name="li" 在 JSON 文本中占 22 字节，在 Protobuf 二进制中仅占 6 字节。</desc>
+    <title id="fig-enc-title">同一记录在 JSON 与 Protobuf 中的编码</title>
+    <desc id="fig-enc-desc">记录 id=123, name="li" 在 JSON 文本中占 22 字节，在 Protobuf 二进制中仅占 6 字节。</desc>
     <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
     <text x="20" y="38" font-size="14" font-weight="700" fill="#0f172a">同一条记录：{ id: 123, name: "li" }</text>
     <text x="20" y="84" font-size="13" fill="#b4552f">JSON（文本，22 字节，可读）</text>
@@ -224,8 +224,8 @@
 
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-varint-title fig-varint-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Varint 编码数字 300</title>
-    <desc>300 被拆成两组 7 位，加上 continuation 标志位后输出 0xAC 0x02 两个字节。</desc>
+    <title id="fig-varint-title">Varint 编码数字 300</title>
+    <desc id="fig-varint-desc">300 被拆成两组 7 位，加上 continuation 标志位后输出 0xAC 0x02 两个字节。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="20" y="38" font-size="14" font-weight="700" fill="#0f172a">编码 300 = 1 0010 1100₂（二进制共 9 位）</text>
     <text x="20" y="84" font-size="13" fill="#53676d">从低位起，每 7 位一组：</text>
@@ -369,8 +369,8 @@ sendfile(socket, file, len); // 磁盘 -> 内核 -> 网卡</code></pre>
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-zc-title fig-zc-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>传统拷贝与零拷贝的数据路径</title>
-    <desc>传统 read/write 需经内核→用户→内核的 4 次拷贝；sendfile 让数据直接从内核缓冲区到网卡。</desc>
+    <title id="fig-zc-title">传统拷贝与零拷贝的数据路径</title>
+    <desc id="fig-zc-desc">传统 read/write 需经内核→用户→内核的 4 次拷贝；sendfile 让数据直接从内核缓冲区到网卡。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="20" y="36" font-size="14" font-weight="700" fill="#b4552f">传统 read + write：4 次拷贝、4 次上下文切换</text>
     <rect x="20" y="56" width="110" height="40" rx="8" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="80" text-anchor="middle" font-size="12" fill="#334155">磁盘</text>

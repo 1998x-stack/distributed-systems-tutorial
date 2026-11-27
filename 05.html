@@ -142,8 +142,8 @@
 
 <figure>
   <svg viewBox="0 0 760 360" role="img" aria-labelledby="fig-lat-title fig-lat-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>不同操作的延迟数量级（对数刻度）</title>
-    <desc>从 L1 缓存的亚纳秒到跨洲网络往返的上亿纳秒，延迟跨越九个数量级。</desc>
+    <title id="fig-lat-title">不同操作的延迟数量级（对数刻度）</title>
+    <desc id="fig-lat-desc">从 L1 缓存的亚纳秒到跨洲网络往返的上亿纳秒，延迟跨越九个数量级。</desc>
     <rect width="760" height="360" rx="16" fill="#f7fbf9"/>
     <text x="20" y="34" font-size="14" font-weight="700" fill="#0f172a">延迟量级（横条长度按 log₁₀ 缩放，并非线性比例）</text>
     <line x1="150" y1="52" x2="150" y2="340" stroke="#cbd5e1"/>
@@ -224,8 +224,8 @@
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-hs-title fig-hs-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>TCP 三次握手与四次挥手</title>
-    <desc>客户端与服务器通过 SYN、SYN+ACK、ACK 建立连接，断开时需 FIN/ACK/FIN/ACK 四次挥手。</desc>
+    <title id="fig-hs-title">TCP 三次握手与四次挥手</title>
+    <desc id="fig-hs-desc">客户端与服务器通过 SYN、SYN+ACK、ACK 建立连接，断开时需 FIN/ACK/FIN/ACK 四次挥手。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="180" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">客户端</text>
     <text x="580" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">服务器</text>
@@ -295,8 +295,8 @@
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-nag-title fig-nag-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Nagle 算法与 Delay ACK 相互等待</title>
-    <desc>发送端因 Nagle 等待 ACK 才能发出下一小包，接收端因 Delay ACK 等待更多数据，僵局直到 40ms 超时才打破。</desc>
+    <title id="fig-nag-title">Nagle 算法与 Delay ACK 相互等待</title>
+    <desc id="fig-nag-desc">发送端因 Nagle 等待 ACK 才能发出下一小包，接收端因 Delay ACK 等待更多数据，僵局直到 40ms 超时才打破。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="180" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">发送端（Nagle）</text>
     <text x="580" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">接收端（Delay ACK）</text>

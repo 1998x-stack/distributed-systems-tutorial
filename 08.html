@@ -124,8 +124,8 @@
 
 <figure>
   <svg viewBox="0 0 760 400" role="img" aria-labelledby="fig-rpc1-title fig-rpc1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>RPC 调用的分层调用栈</title>
-    <desc>客户端自上而下依次经过应用、Stub、Runtime、传输层，跨越网络后服务端自下而上由传输层、Runtime、Skeleton 还原并执行真实函数。</desc>
+    <title id="fig-rpc1-title">RPC 调用的分层调用栈</title>
+    <desc id="fig-rpc1-desc">客户端自上而下依次经过应用、Stub、Runtime、传输层，跨越网络后服务端自下而上由传输层、Runtime、Skeleton 还原并执行真实函数。</desc>
     <rect width="760" height="400" rx="16" fill="#f7fbf9"/>
     <text x="170" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">客户端</text>
     <text x="590" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">服务端</text>
@@ -192,8 +192,8 @@
 
 <figure>
   <svg viewBox="0 0 760 210" role="img" aria-labelledby="fig-rpc3-title fig-rpc3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>gRPC 的四种流式模式</title>
-    <desc>Unary 一问一答；Server Streaming 一问多答；Client Streaming 多问一答；Bidirectional 双向多问多答。</desc>
+    <title id="fig-rpc3-title">gRPC 的四种流式模式</title>
+    <desc id="fig-rpc3-desc">Unary 一问一答；Server Streaming 一问多答；Client Streaming 多问一答；Bidirectional 双向多问多答。</desc>
     <rect width="760" height="210" rx="16" fill="#f7fbf9"/>
     <text x="95" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Unary</text>
     <text x="285" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Server Streaming</text>
@@ -298,8 +298,8 @@ func (s *orderServer) SubscribeOrderStatus(req *pb.SubscribeRequest, stream pb.O
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-rpc2-title fig-rpc2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>RPC 响应丢失造成的语义歧义</title>
-    <desc>服务端未收到、处理成功但响应丢失、处理失败且响应丢失，这三种情况在客户端看来都是同一个超时。</desc>
+    <title id="fig-rpc2-title">RPC 响应丢失造成的语义歧义</title>
+    <desc id="fig-rpc2-desc">服务端未收到、处理成功但响应丢失、处理失败且响应丢失，这三种情况在客户端看来都是同一个超时。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="20" y="30" font-size="14" font-weight="700" fill="#0f172a">服务端到底发生了什么？</text>
     <rect x="20" y="48" width="470" height="40" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="40" y="73" font-size="13" fill="#1e40af">① 请求根本没到达服务端</text>
