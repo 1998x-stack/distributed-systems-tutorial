@@ -112,8 +112,8 @@
 
 <figure>
   <svg viewBox="0 0 760 380" role="img" aria-labelledby="fig-2pc-title fig-2pc-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>两阶段提交（2PC）时序</title>
-    <desc>协调者先向两个参与者发 Prepare，收到 Yes 后广播 Commit；任一 No 或超时就 Abort。</desc>
+    <title id="fig-2pc-title">两阶段提交（2PC）时序</title>
+    <desc id="fig-2pc-desc">协调者先向两个参与者发 Prepare，收到 Yes 后广播 Commit；任一 No 或超时就 Abort。</desc>
     <rect width="760" height="380" rx="16" fill="#f7fbf9"/>
     <line x1="140" y1="55" x2="140" y2="350" stroke="#0f172a" stroke-width="2"/>
     <line x1="400" y1="55" x2="400" y2="350" stroke="#147f80" stroke-width="2"/>
@@ -249,8 +249,8 @@
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-saga-title fig-saga-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Saga：本地事务链与逆序补偿</title>
-    <desc>四个本地事务按顺序执行，失败时按逆序执行补偿操作。</desc>
+    <title id="fig-saga-title">Saga：本地事务链与逆序补偿</title>
+    <desc id="fig-saga-desc">四个本地事务按顺序执行，失败时按逆序执行补偿操作。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <g font-size="14" text-anchor="middle" fill="#0f172a">
       <rect x="40" y="60" width="140" height="60" rx="12" fill="#d6f1eb" stroke="#147f80"/><text x="110" y="96">下单 T1</text>

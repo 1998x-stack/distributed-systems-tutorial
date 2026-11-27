@@ -99,8 +99,8 @@
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-raft-title fig-raft-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Raft 三种角色与状态转换</title>
-    <desc>Follower 超时转为 Candidate，获得多数票成为 Leader；任何角色发现更高 Term 都退回 Follower。</desc>
+    <title id="fig-raft-title">Raft 三种角色与状态转换</title>
+    <desc id="fig-raft-desc">Follower 超时转为 Candidate，获得多数票成为 Leader；任何角色发现更高 Term 都退回 Follower。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <rect x="40" y="110" width="180" height="80" rx="14" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
     <rect x="290" y="110" width="180" height="80" rx="14" fill="#ffecd9" stroke="#d06d4d" stroke-width="2"/>
@@ -176,8 +176,8 @@
 
         <figure>
           <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-log-title fig-log-desc" xmlns="http://www.w3.org/2000/svg">
-            <title>日志匹配属性：(index, term) 相同则前缀完全相同</title>
-            <desc>Leader 与 Follower 两条日志按索引对齐，相同索引与任期的单元格内容一致。</desc>
+            <title id="fig-log-title">日志匹配属性：(index, term) 相同则前缀完全相同</title>
+            <desc id="fig-log-desc">Leader 与 Follower 两条日志按索引对齐，相同索引与任期的单元格内容一致。</desc>
             <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
             <text x="40" y="60" font-size="14" font-weight="700" fill="#0f172a">Leader 日志</text>
             <text x="40" y="150" font-size="14" font-weight="700" fill="#0f172a">Follower</text>
