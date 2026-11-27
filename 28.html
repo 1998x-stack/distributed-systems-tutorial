@@ -19,6 +19,11 @@
         .container > * { min-width: 0; }
         .main-content { overflow-x: hidden; }
         a { overflow-wrap: anywhere; }
+        .control-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .control-row button:focus-visible { outline: 3px solid #94a3b8; outline-offset: 2px; }
+        .gc-status { background: #f1f5f9; border-left: 4px solid #475569; padding: .6rem .9rem; border-radius: 0 8px 8px 0; font-size: .95rem; line-height: 1.7; margin: .4rem 0 .2rem; }
         @media (max-width: 640px) {
             table { table-layout: fixed; width: 100%; }
             table th, table td { overflow-wrap: anywhere; word-break: break-word; }
@@ -173,6 +178,16 @@ type StorageEngine interface {
 //     rpc Delete(DeleteRequest) returns (DeleteResponse);
 //     rpc ClusterInfo(Empty) returns (ClusterInfoResponse);
 // }</code></pre>
+
+        <h3>交互：四步实现路线图</h3>
+        <p>点击每一步，查看该阶段要交付什么、验收标准是什么（对应下文四个小节）：</p>
+        <div class="gc-status" id="stepStatus" aria-live="polite">第一步·Raft 核心：实现 Leader 选举、日志复制与持久化状态，单元测试验证选举唯一性与日志匹配</div>
+        <div class="control-row" role="group" aria-label="MiniKV 实现路线图演示">
+          <button type="button" data-step="1" aria-pressed="true">第一步·Raft</button>
+          <button type="button" data-step="2">第二步·KV 引擎</button>
+          <button type="button" data-step="3">第三步·gRPC</button>
+          <button type="button" data-step="4">第四步·部署</button>
+        </div>
 
         <h2>第一步：实现Raft核心</h2>
 
@@ -739,5 +754,23 @@ networks:
     </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('stepStatus');
+  var btns = document.querySelectorAll('.control-row button[data-step]');
+  var msg = {
+    '1': '第一步·Raft 核心：实现 Leader 选举、日志复制与持久化状态，单元测试验证选举唯一性与日志匹配',
+    '2': '第二步·KV 引擎：把已提交日志按序应用到 LSM-Tree，验证崩溃后能从快照与日志恢复',
+    '3': '第三步·gRPC 服务层：暴露 Put/Get/Delete 与节点间 RaftConsensus，处理非 Leader 的请求重定向',
+    '4': '第四步·部署与测试：起多节点集群，注入网络分区/节点宕机，压测延迟并分析瓶颈'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-step')];
+    };
+  });
+})();
+</script>
 </body>
 </html>

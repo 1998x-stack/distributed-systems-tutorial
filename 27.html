@@ -19,6 +19,11 @@
         .container > * { min-width: 0; }
         .main-content { overflow-x: hidden; }
         a { overflow-wrap: anywhere; }
+        .control-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0; }
+        .control-row button { font: inherit; font-size: .9rem; cursor: pointer; padding: .45rem .85rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; }
+        .control-row button[aria-pressed="true"] { background: #475569; color: #fff; border-color: #475569; }
+        .control-row button:focus-visible { outline: 3px solid #94a3b8; outline-offset: 2px; }
+        .gc-status { background: #f1f5f9; border-left: 4px solid #475569; padding: .6rem .9rem; border-radius: 0 8px 8px 0; font-size: .95rem; line-height: 1.7; margin: .4rem 0 .2rem; }
         @media (max-width: 640px) {
             table { table-layout: fixed; width: 100%; }
             table th, table td { overflow-wrap: anywhere; word-break: break-word; }
@@ -242,6 +247,15 @@
             </tr>
         </table>
 
+        <h3>交互：QoS 级别取舍</h3>
+        <p>点击不同 QoS，观察它在“送达保证/重复/开销”上的权衡（与上表一致）：</p>
+        <div class="gc-status" id="qosStatus" aria-live="polite">QoS 0（至多一次）：发出去就不管，不保证送达，开销最小，适合可容忍丢点的周期遥测</div>
+        <div class="control-row" role="group" aria-label="MQTT QoS 级别演示">
+          <button type="button" data-qos="0" aria-pressed="true">QoS 0</button>
+          <button type="button" data-qos="1">QoS 1</button>
+          <button type="button" data-qos="2">QoS 2</button>
+        </div>
+
         <h3>高级特性</h3>
 
         <p>MQTT还有几个实用特性值得了解：</p>
@@ -412,5 +426,22 @@ def federated_averaging(global_model, clients, rounds):
     </main>
 </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('qosStatus');
+  var btns = document.querySelectorAll('.control-row button[data-qos]');
+  var msg = {
+    '0': 'QoS 0（至多一次）：发出去就不管，不保证送达，开销最小，适合可容忍丢点的周期遥测',
+    '1': 'QoS 1（至少一次）：需要 ACK 与重传，保证收到但可能重复，应用层要做去重',
+    '2': 'QoS 2（恰好一次）：四次握手保证不重不漏，开销最大，适合计费/开关等不能重复的指令'
+  };
+  Array.prototype.forEach.call(btns, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(btns, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      el.textContent = msg[b.getAttribute('data-qos')];
+    };
+  });
+})();
+</script>
 </body>
 </html>
