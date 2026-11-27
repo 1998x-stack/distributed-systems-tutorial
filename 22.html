@@ -215,8 +215,8 @@ ZeRO-3: 每卡显存 = 16Ψ/N
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-dt1-title fig-dt1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>ZeRO 三阶段的分片范围</title>
-    <desc>ZeRO-1 只分片优化器状态，ZeRO-2 再分片梯度，ZeRO-3 连参数也一起分片；分片能大幅降低单卡显存，但 ZeRO-3 需要额外通信来收集参数。</desc>
+    <title id="fig-dt1-title">ZeRO 三阶段的分片范围</title>
+    <desc id="fig-dt1-desc">ZeRO-1 只分片优化器状态，ZeRO-2 再分片梯度，ZeRO-3 连参数也一起分片；分片能大幅降低单卡显存，但 ZeRO-3 需要额外通信来收集参数。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">ZeRO 三阶段：分片范围逐层扩大</text>
     <g font-size="11" fill="#334155"><text x="230" y="58" text-anchor="middle">参数 P</text><text x="400" y="58" text-anchor="middle">梯度 G</text><text x="570" y="58" text-anchor="middle">优化器状态 O</text></g>
@@ -366,8 +366,8 @@ for batch in dataloader:
 
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-dt2-title fig-dt2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>FP32、FP16 与 BF16 的位域划分</title>
-    <desc>FP32 为 1 符号位 + 8 指数位 + 23 尾数位；FP16 为 1+5+10（范围小，需 Loss Scaling）；BF16 为 1+8+7（指数位与 FP32 相同，范围大）。</desc>
+    <title id="fig-dt2-title">FP32、FP16 与 BF16 的位域划分</title>
+    <desc id="fig-dt2-desc">FP32 为 1 符号位 + 8 指数位 + 23 尾数位；FP16 为 1+5+10（范围小，需 Loss Scaling）；BF16 为 1+8+7（指数位与 FP32 相同，范围大）。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">浮点格式的位域：指数位决定范围，尾数位决定精度</text>
     <g font-size="11" fill="#334155"><text x="140" y="80" text-anchor="end">FP32</text><text x="140" y="130" text-anchor="end">FP16</text><text x="140" y="180" text-anchor="end">BF16</text></g>
@@ -421,8 +421,8 @@ for i, batch in enumerate(dataloader):
 
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-dt3-title fig-dt3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>梯度累积与同步频率</title>
-    <desc>accumulation_steps=4 时，前 3 步用 no_sync 在本地累积梯度不通信，第 4 步才触发一次 AllReduce 并更新参数。</desc>
+    <title id="fig-dt3-title">梯度累积与同步频率</title>
+    <desc id="fig-dt3-desc">accumulation_steps=4 时，前 3 步用 no_sync 在本地累积梯度不通信，第 4 步才触发一次 AllReduce 并更新参数。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">梯度累积：把 4 次通信合并为 1 次</text>
     <g font-size="11" text-anchor="middle">

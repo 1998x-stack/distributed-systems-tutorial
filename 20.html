@@ -103,8 +103,8 @@
 
 <figure>
   <svg viewBox="0 0 760 290" role="img" aria-labelledby="fig-dp1-title fig-dp1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>数据并行的基本结构</title>
-    <desc>K 张 GPU 各自持有完整模型副本，分别处理不同的数据切片，算出局部梯度后通过 AllReduce 求平均，使所有副本参数保持一致。</desc>
+    <title id="fig-dp1-title">数据并行的基本结构</title>
+    <desc id="fig-dp1-desc">K 张 GPU 各自持有完整模型副本，分别处理不同的数据切片，算出局部梯度后通过 AllReduce 求平均，使所有副本参数保持一致。</desc>
     <rect width="760" height="290" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">数据并行：完整模型副本 + 不同数据切片 + 梯度平均</text>
     <g>
@@ -176,8 +176,8 @@ AllGather阶段（N-1步）：
 
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-dp2-title fig-dp2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Ring-AllReduce 的环形拓扑</title>
-    <desc>N 张 GPU 排成逻辑环，每张卡只与相邻两张卡通信；Reduce-Scatter 与 AllGather 各需 N-1 步，单卡总通信量恒为约 2D，与 N 无关。</desc>
+    <title id="fig-dp2-title">Ring-AllReduce 的环形拓扑</title>
+    <desc id="fig-dp2-desc">N 张 GPU 排成逻辑环，每张卡只与相邻两张卡通信；Reduce-Scatter 与 AllGather 各需 N-1 步，单卡总通信量恒为约 2D，与 N 无关。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ring-AllReduce：只和邻居说话，通信量与 N 无关</text>
     <circle cx="380" cy="80" r="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="380" y="86" text-anchor="middle" font-size="12" fill="#1e40af">GPU 0</text>
@@ -253,8 +253,8 @@ AllGather阶段（N-1步）：
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-dp3-title fig-dp3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>参数服务器的 Push 与 Pull</title>
-    <desc>Server 维护全局参数版本，Worker 拉取参数、计算梯度后再把梯度推回 Server；同步、异步与有界延迟三种模式在一致性与容错上做出权衡。</desc>
+    <title id="fig-dp3-title">参数服务器的 Push 与 Pull</title>
+    <desc id="fig-dp3-desc">Server 维护全局参数版本，Worker 拉取参数、计算梯度后再把梯度推回 Server；同步、异步与有界延迟三种模式在一致性与容错上做出权衡。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">参数服务器：中心化的 Push / Pull</text>
     <rect x="250" y="50" width="260" height="56" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
@@ -317,8 +317,8 @@ AllGather阶段（N-1步）：
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-dp4-title fig-dp4-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>不同梯度压缩方式的相对通信量</title>
-    <desc>以全精度 FP32 为基准，FP16、INT8 分别降至约 50% 与 25%；Top-K 稀疏化与 DGC 可降到个位数百分比，但代价是额外的编码与误差反馈。</desc>
+    <title id="fig-dp4-title">不同梯度压缩方式的相对通信量</title>
+    <desc id="fig-dp4-desc">以全精度 FP32 为基准，FP16、INT8 分别降至约 50% 与 25%；Top-K 稀疏化与 DGC 可降到个位数百分比，但代价是额外的编码与误差反馈。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">梯度压缩：相对通信量（基准 FP32 = 100%，数值为教学示意）</text>
     <g font-size="11" fill="#334155">

@@ -95,8 +95,8 @@
 
 <figure>
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-bsp1-title fig-bsp1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>BSP 超级步的三个阶段</title>
-    <desc>每个超级步依次包含本地计算、全局通信与路障同步三个阶段；每个处理器都必须到达路障后才能进入下一个超级步。</desc>
+    <title id="fig-bsp1-title">BSP 超级步的三个阶段</title>
+    <desc id="fig-bsp1-desc">每个超级步依次包含本地计算、全局通信与路障同步三个阶段；每个处理器都必须到达路障后才能进入下一个超级步。</desc>
     <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">超级步（Superstep）的“算一会儿、通一会儿、等一会儿”</text>
     <rect x="50" y="60" width="130" height="46" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="115" y="89" text-anchor="middle" font-size="12" fill="#1e40af">本地计算</text>
@@ -169,8 +169,8 @@
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-bsp2-title fig-bsp2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>BSP 加速比随处理器数变化</title>
-    <desc>随着处理器数 p 增大，实际加速比先接近线性、随后增长放缓并逐渐饱和，偏离理想线性加速；效率随之下降。</desc>
+    <title id="fig-bsp2-title">BSP 加速比随处理器数变化</title>
+    <desc id="fig-bsp2-desc">随着处理器数 p 增大，实际加速比先接近线性、随后增长放缓并逐渐饱和，偏离理想线性加速；效率随之下降。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">BSP 示例参数下的加速比曲线（源自本节 Python 示例输出）</text>
     <line x1="80" y1="220" x2="700" y2="220" stroke="#94a3b8" stroke-width="2"/>
@@ -242,8 +242,8 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 
 <figure>
   <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-bsp3-title fig-bsp3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>BSP 与 A-BSP 的时间线对比</title>
-    <desc>BSP 中计算与通信串行，通信期间计算单元闲置；A-BSP 把 AllReduce 放到后台，与下一轮计算重叠，从而隐藏通信延迟。</desc>
+    <title id="fig-bsp3-title">BSP 与 A-BSP 的时间线对比</title>
+    <desc id="fig-bsp3-desc">BSP 中计算与通信串行，通信期间计算单元闲置；A-BSP 把 AllReduce 放到后台，与下一轮计算重叠，从而隐藏通信延迟。</desc>
     <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">计算与通信是否重叠，决定了可见延迟</text>
     <text x="30" y="66" font-size="12" font-weight="700" fill="#b91c1c">BSP（串行）</text>
@@ -381,8 +381,8 @@ A-BSP模式：[计算梯度] -> [开始AllReduce] -> [同时开始下一轮计�
 
 <figure>
   <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-bsp4-title fig-bsp4-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>路障同步下的掉队者问题</title>
-    <desc>多个处理器计算快慢略有差异，但路障同步要求全部到位才能进入下一步，快处理器在路障前空转等待最慢的那个。</desc>
+    <title id="fig-bsp4-title">路障同步下的掉队者问题</title>
+    <desc id="fig-bsp4-desc">多个处理器计算快慢略有差异，但路障同步要求全部到位才能进入下一步，快处理器在路障前空转等待最慢的那个。</desc>
     <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">路障同步：最快的处理器也要等最慢的那个</text>
     <g font-size="11" fill="#334155">
