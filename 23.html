@@ -109,8 +109,8 @@
 
 <figure>
   <svg viewBox="0 0 760 280" role="img" aria-labelledby="fig-k8s1-title fig-k8s1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Namespace 与 Cgroups 的分工</title>
-    <desc>同一宿主内核上，Namespace 让容器看不见邻居（进程/网络/挂载/主机名等），Cgroups 限制容器能吃多少资源（CPU/内存/IO）。</desc>
+    <title id="fig-k8s1-title">Namespace 与 Cgroups 的分工</title>
+    <desc id="fig-k8s1-desc">同一宿主内核上，Namespace 让容器看不见邻居（进程/网络/挂载/主机名等），Cgroups 限制容器能吃多少资源（CPU/内存/IO）。</desc>
     <rect width="760" height="280" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">容器 = 宿主机上的普通进程，被隔离与限额</text>
     <rect x="50" y="50" width="300" height="110" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
@@ -137,8 +137,8 @@
 
 <figure>
   <svg viewBox="0 0 760 270" role="img" aria-labelledby="fig-k8s2-title fig-k8s2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>镜像分层与写时复制</title>
-    <desc>镜像由只读层叠加而成，多个容器共享底层；容器启动时在最上面加一个可写层，只有在修改文件时才把文件从只读层复制到可写层。</desc>
+    <title id="fig-k8s2-title">镜像分层与写时复制</title>
+    <desc id="fig-k8s2-desc">镜像由只读层叠加而成，多个容器共享底层；容器启动时在最上面加一个可写层，只有在修改文件时才把文件从只读层复制到可写层。</desc>
     <rect width="760" height="270" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">只读层共享，改动写时复制</text>
     <rect x="90" y="50" width="540" height="34" rx="6" fill="#fde68a" stroke="#d97706"/><text x="360" y="73" text-anchor="middle" font-size="12" fill="#92400e">可写层（Container Layer）— 每个容器独立</text>
@@ -231,8 +231,8 @@ volumes:
 
 <figure>
   <svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-k8s3-title fig-k8s3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Kubernetes 核心对象的关系</title>
-    <desc>Ingress 接收外部流量并路由到 Service，Service 通过标签选择器找到一组 Pod，Deployment 维持 Pod 副本数，ConfigMap 与 Secret 通过卷挂载到 Pod。</desc>
+    <title id="fig-k8s3-title">Kubernetes 核心对象的关系</title>
+    <desc id="fig-k8s3-desc">Ingress 接收外部流量并路由到 Service，Service 通过标签选择器找到一组 Pod，Deployment 维持 Pod 副本数，ConfigMap 与 Secret 通过卷挂载到 Pod。</desc>
     <rect width="760" height="300" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">从外部流到 Pod：K8s 对象的声明式关系</text>
     <rect x="300" y="44" width="160" height="38" rx="8" fill="#e2e8f0" stroke="#64748b"/><text x="380" y="68" text-anchor="middle" font-size="12" fill="#334155">Ingress（七层路由）</text>
@@ -314,8 +314,8 @@ volumes:
 
 <figure>
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-k8s4-title fig-k8s4-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>requests 与 limits 不一致导致的超卖</title>
-    <desc>调度器只看 requests 总和（很小）就在一个节点上塞很多 Pod，但 Pod 实际内存占用远超 requests，超过节点容量后触发 OOM 与驱逐。</desc>
+    <title id="fig-k8s4-title">requests 与 limits 不一致导致的超卖</title>
+    <desc id="fig-k8s4-desc">调度器只看 requests 总和（很小）就在一个节点上塞很多 Pod，但 Pod 实际内存占用远超 requests，超过节点容量后触发 OOM 与驱逐。</desc>
     <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">requests 很小 → 调度器过度超卖 → 节点 OOM</text>
     <text x="60" y="74" font-size="12" fill="#1e40af">调度器看到的 requests 总和</text>

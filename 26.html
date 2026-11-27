@@ -128,8 +128,8 @@
 
 <figure>
   <svg viewBox="0 0 760 320" role="img" aria-labelledby="fig-rdma-title fig-rdma-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>RDMA 内核旁路与传统 TCP/IP 数据通路的对比</title>
-    <desc>左侧传统路径需经 CPU、内核协议栈与内存拷贝；右侧 RDMA 让数据从 GPU 显存直接写入网卡，绕过 CPU 与内核。</desc>
+    <title id="fig-rdma-title">RDMA 内核旁路与传统 TCP/IP 数据通路的对比</title>
+    <desc id="fig-rdma-desc">左侧传统路径需经 CPU、内核协议栈与内存拷贝；右侧 RDMA 让数据从 GPU 显存直接写入网卡，绕过 CPU 与内核。</desc>
     <rect width="760" height="320" rx="16" fill="#f7fbf9"/>
     <text x="185" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#b4552f">传统 TCP/IP</text>
     <text x="565" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b6c">RDMA（内核旁路）</text>

@@ -83,8 +83,8 @@
 
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-obs1-title fig-obs1-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>可观测性的三大支柱</title>
-    <desc>Metrics 回答“系统是不是出问题了”，Tracing 回答“哪个环节慢了”，Logging 回答“具体报了什么错”。</desc>
+    <title id="fig-obs1-title">可观测性的三大支柱</title>
+    <desc id="fig-obs1-desc">Metrics 回答“系统是不是出问题了”，Tracing 回答“哪个环节慢了”，Logging 回答“具体报了什么错”。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="380" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">三大支柱：各回答一个不同的问题</text>
     <rect x="40" y="56" width="210" height="150" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
@@ -156,8 +156,8 @@
 
 <figure>
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-obs2-title fig-obs2-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>Trace Context 的传播与 Span 树</title>
-    <desc>Service A 生成 trace-id 并把它随 traceparent 头传给 B，B 再传给 C；各服务各自创建 span，挂在同一个 trace 上形成树。</desc>
+    <title id="fig-obs2-title">Trace Context 的传播与 Span 树</title>
+    <desc id="fig-obs2-desc">Service A 生成 trace-id 并把它随 traceparent 头传给 B，B 再传给 C；各服务各自创建 span，挂在同一个 trace 上形成树。</desc>
     <rect width="760" height="260" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">一次请求 = 一棵 Trace / Span 树</text>
     <rect x="50" y="54" width="150" height="50" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="125" y="77" text-anchor="middle" font-size="12" fill="#1e40af">Service A</text><text x="125" y="94" text-anchor="middle" font-size="10" fill="#53676d">生成 trace-id</text>
@@ -285,8 +285,8 @@ span.SetAttributes(
 
 <figure>
   <svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-obs3-title fig-obs3-desc" xmlns="http://www.w3.org/2000/svg">
-    <title>标签基数与时间序列数量</title>
-    <desc>低基数标签（如方法、状态码）产生的序列可控；把 user_id、request_id 等高基数维度做成标签会让序列数量爆炸，拖垮 Prometheus 内存。</desc>
+    <title id="fig-obs3-title">标签基数与时间序列数量</title>
+    <desc id="fig-obs3-desc">低基数标签（如方法、状态码）产生的序列可控；把 user_id、request_id 等高基数维度做成标签会让序列数量爆炸，拖垮 Prometheus 内存。</desc>
     <rect width="760" height="240" rx="16" fill="#f7fbf9"/>
     <text x="380" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">标签基数：序列数量随维度相乘而爆炸</text>
     <rect x="40" y="50" width="330" height="150" rx="12" fill="#d6f1eb" stroke="#147f80" stroke-width="2"/>
