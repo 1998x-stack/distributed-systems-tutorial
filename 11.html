@@ -220,7 +220,7 @@
 <figure>
   <svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-sm3-title fig-sm3-desc" xmlns="http://www.w3.org/2000/svg">
     <title id="fig-sm3-title">配置下发：轮询热加载与 xDS 推送</title>
-    <desc id="fig-sm3-desc">Nginx 热加载需等待检测到配置变化再 reload，约 200ms；xDS 通过 gRPC 订阅推送，约 15ms 生效。</desc>
+    <desc id="fig-sm3-desc">Nginx 热加载需等待检测到配置变化再 reload，百毫秒量级；xDS 通过 gRPC 订阅推送，毫秒量级生效。</desc>
     <rect width="760" height="250" rx="16" fill="#f7fbf9"/>
     <text x="20" y="32" font-size="13" font-weight="700" fill="#0f172a">时间轴（单位 ms，数值为教学示意）</text>
     <line x1="180" y1="70" x2="720" y2="70" stroke="#94a3b8" stroke-width="2"/><text x="80" y="75" text-anchor="middle" font-size="12" fill="#b4552f">Nginx 轮询</text>
@@ -237,10 +237,10 @@
   <figcaption>图 11-3：配置下发时延的两种机制。Nginx 热加载依赖检测到变化后再 reload，延迟在百毫秒量级；xDS 通过长连接订阅，控制面一变就推送，Envoy 在毫秒量级生效。图中 ms 数为本章给出的<strong>教学示意</strong>，用于比较两种机制的数量级。</figcaption>
 </figure>
 
-        <p>传统做法（如 Nginx 热加载）的配置发现延迟在 200ms 级别——你改了 upstream，要等到 Nginx 检测到配置变化、reload、新 worker 接替旧 worker，这需要几百毫秒。而 xDS 通过 gRPC stream 实时推送，从配置变更到 Envoy 生效能做到 <strong>15ms 以内</strong>。差别就在于是"轮询检测变化"还是"订阅推送变化"。</p>
+        <p>传统做法（如 Nginx 热加载）的配置发现延迟在百毫秒量级——你改了 upstream，要等到 Nginx 检测到配置变化、reload、新 worker 接替旧 worker。而 xDS 通过 gRPC stream 实时推送，配置变更到 Envoy 生效通常只需毫秒级（上述量级为<strong>教学示意</strong>，具体数值取决于硬件与配置）。差别就在于是"轮询检测变化"还是"订阅推送变化"。</p>
 
         <div class="highlight">
-          <p><strong>动态配置的价值</strong>：假设你发现 Service A 有故障，要立刻把 10% 的流量切到 Service B 做灰度验证。传统方式：改 Nginx 配置 → reload → 200ms 延迟 → 这期间可能有请求打到故障实例。xDS 方式：Pilot 下发新路由 → Envoy 15ms 内切换 → 几乎无感。在微服务架构中，这 185ms 的差距可能决定了用户会不会遇到 502。</p>
+          <p><strong>动态配置的价值</strong>：假设你发现 Service A 有故障，要立刻把 10% 的流量切到 Service B 做灰度验证。传统方式：改 Nginx 配置 → reload → 等待数百毫秒 → 这期间可能有请求打到故障实例。xDS 方式：Pilot 下发新路由 → Envoy 毫秒级切换 → 几乎无感。在微服务架构中，这段配置生效窗口的长短，直接决定了有多少用户会碰到 502。</p>
         </div>
 
         <h2>11.4 mTLS 与零信任</h2>
@@ -284,7 +284,7 @@ spec:
 
         <table>
           <tr><th>成本维度</th><th>具体影响</th><th>说明</th></tr>
-          <tr><td>延迟开销</td><td>每跳增加 1-3ms</td><td>每个请求多经过一层 Envoy 代理（Sidecar 到 Sidecar），路径上多了两次代理转发</td></tr>
+          <tr><td>延迟开销</td><td>每跳增加毫秒级延迟（示意）</td><td>每个请求多经过一层 Envoy 代理（Sidecar 到 Sidecar），路径上多了两次代理转发</td></tr>
           <tr><td>资源消耗</td><td>每 Pod 多 50-200MB 内存 + 0.5-2 vCPU</td><td>Envoy Sidecar 消耗的资源在规模扩大后会非常可观。1000 个 Pod 可能吃掉 100GB 内存</td></tr>
           <tr><td>运维复杂度</td><td>Istio 控制面本身的运维门槛</td><td>升级 Istio 版本可能影响所有服务的通信——必须做好灰度升级方案</td></tr>
           <tr><td>排障难度</td><td>请求路径多了一层代理</td><td>一个请求从 A 到 B，现在要排查：App→Envoy→mTLS→Envoy→App，每个环节都可能出问题</td></tr>
@@ -302,8 +302,8 @@ spec:
 </div>
 
         <div class="warning">
-          <p><strong>踩坑故事：Envoy 资源限制导致的雪崩</strong></p>
-          <p>某团队在生产环境启用 Istio 后，发现流量高峰期出现大量 503。排查发现：Envoy Sidecar 的内存 limit 只设了 64MB，在流量高峰时 Envoy 频繁 OOM Kill，导致 Sidecar 不可用，iptables 规则把流量送到死端口。更糟糕的是，重启后的 Envoy 需要重新从 Pilot 拉取全量配置（包括所有服务的 EDS 端点），导致 Pilot 负载飙升，进一步拖慢了其他 Sidecar 的配置更新。解决方案是把 Envoy 的 memory limit 调到 256MB，并开启 <strong>Envoy 的主动健康检查</strong>，在 Envoy 恢复前直接摘掉这个 Pod 的流量。</p>
+          <p><strong>一个典型失效链（教学示意）：Envoy 资源限制导致的雪崩</strong></p>
+          <p>设想启用服务网格后，流量高峰时出现大量 503。排查发现：Envoy Sidecar 的内存 limit 设得过小，高峰时 Envoy 频繁 OOM Kill，Sidecar 不可用，iptables 规则把流量送到死端口。更糟糕的是，重启后的 Envoy 需要重新从 Pilot 拉取全量配置（包括所有服务的 EDS 端点），Pilot 负载飙升，又拖慢了其他 Sidecar 的配置更新。改进方向是给 Envoy 留足内存余量，并开启 <strong>Envoy 的主动健康检查</strong>，在 Envoy 恢复前直接摘掉这个 Pod 的流量。</p>
         </div>
 
         <p>那到底该不该用服务网格？一个简单决策框架：</p>
